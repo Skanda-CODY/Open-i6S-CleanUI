@@ -30,8 +30,14 @@
 #endif
 #define MODELNAME_X   (2*FW-2)
 #define MODELNAME_Y   (0)
-#define PHASE_X       (6*FW-2)
-#define PHASE_Y       (2*FH)
+#if defined(PCBI6S)
+  // i6s: to the right of the session clock (same row), clear of voltage / model name
+  #define PHASE_X     66
+  #define PHASE_Y     20
+#else
+  #define PHASE_X     (6*FW-2)
+  #define PHASE_Y     (2*FH)
+#endif
 #define PHASE_FLAGS   0
 #define VBATT_X       (6*FW-1)
 #define VBATT_Y       (2*FH)
@@ -54,8 +60,8 @@
 #else
   #define RSSI_MAX      105
 #endif
-#define CLOCK_X       53
-#define CLOCK_Y       57
+#define CLOCK_X       38
+#define CLOCK_Y       20
 
 
 void drawExternalAntennaAndRSSI()
@@ -104,8 +110,15 @@ void doMainScreenGraphics()
   drawPotsBars();
 }
 
+#if defined(PCBI6S)
+bool i6sTrimSelActive(uint8_t p);
+#endif
+
 void displayTrims(uint8_t phase)
 {
+#if defined(PCBI6S)
+  if (!g_eeGeneral.i6sTrims) return;
+#endif
   static uint8_t x[4] = {TRIM_LH_X, TRIM_LV_X, TRIM_RV_X, TRIM_RH_X};
   static uint8_t vert[4] = {0, 1, 1, 0};
 
@@ -118,6 +131,11 @@ void displayTrims(uint8_t phase)
     uint8_t stickIndex = CONVERT_MODE(i);
     coord_t xm = x[stickIndex];
     uint8_t att = ROUND;
+    LcdFlags fillFlag = ERASE;
+#if defined(PCBI6S)
+    // selected touch trim: its marker is drawn solid black (steady, no blinking)
+    if (i6sTrimSelActive(stickIndex)) fillFlag = FORCE;
+#endif
     int16_t val = getTrimValue(phase, i);
 
     int16_t dir = val;
@@ -141,7 +159,7 @@ void displayTrims(uint8_t phase)
         lcdDrawSolidVerticalLine(xm+1, ym-1,  3);
       }
       ym -= val;
-      lcdDrawFilledRect(xm-3, ym-3, 7, 7, SOLID, att|ERASE);
+      lcdDrawFilledRect(xm-3, ym-3, 7, 7, SOLID, att|fillFlag);
       if (dir >= 0) {
         lcdDrawSolidHorizontalLine(xm-1, ym-1,  3);
       }
@@ -163,7 +181,7 @@ void displayTrims(uint8_t phase)
       lcdDrawSolidHorizontalLine(xm-1, ym-1,  3);
       lcdDrawSolidHorizontalLine(xm-1, ym+1,  3);
       xm += val;
-      lcdDrawFilledRect(xm-3, ym-3, 7, 7, SOLID, att|ERASE);
+      lcdDrawFilledRect(xm-3, ym-3, 7, 7, SOLID, att|fillFlag);
       if (dir >= 0) {
         lcdDrawSolidVerticalLine(xm+1, ym-1,  3);
       }
@@ -271,7 +289,7 @@ void onMainViewMenu(const char *result)
   else if (result == STR_STATISTICS) {
     chainMenu(menuStatisticsView);
   }
-#if defined(PWR_BUTTON_SWITCH) && !defined(PWR_BUTTON_EMULATED)
+#if (defined(PWR_BUTTON_SWITCH) && !defined(PWR_BUTTON_EMULATED)) || defined(PCBI6S)
   else if (result == STR_SAVEALLDATA) {
     watchdogSuspend(200); // 2s
     saveAllData();
@@ -284,10 +302,20 @@ void onMainViewMenu(const char *result)
 #endif
 }
 
+#if defined(PCBI6S)
+extern volatile uint16_t i6sMainTick;
+#endif
+
 void menuMainView(event_t event)
 {
   uint8_t view = g_eeGeneral.view;
   uint8_t view_base = view & 0x0f;
+#if defined(PCBI6S)
+  // lets the touch driver treat the trim bars as buttons: only where the trim bars are drawn
+  // (not on the channel monitor view, not under popups/warnings)
+  if (view_base != VIEW_CHAN_MONITOR && popupMenuItemsCount == 0 && !warningText)
+    i6sMainTick = 0x100 | (uint8_t)get_tmr10ms();
+#endif
 
   #define CHANNELS_PAGES ((MAX_OUTPUT_CHANNELS + 8 - 1) / 8)
   #define CHANNELS_SEGMENT_WIDTH (54 / CHANNELS_PAGES)
@@ -322,7 +350,7 @@ void menuMainView(event_t event)
       if (view_base == VIEW_CHAN_MONITOR) break;
 #endif
 
-#if defined(PWR_BUTTON_SWITCH) && !defined(PWR_BUTTON_EMULATED)
+#if (defined(PWR_BUTTON_SWITCH) && !defined(PWR_BUTTON_EMULATED)) || defined(PCBI6S)
       POPUP_MENU_START(onMainViewMenu, 3, STR_SAVEALLDATA, STR_RESET_SUBMENU, STR_STATISTICS);
 #else
       POPUP_MENU_START(onMainViewMenu, 2, STR_RESET_SUBMENU, STR_STATISTICS);
@@ -487,18 +515,27 @@ void menuMainView(event_t event)
   }
 
   if (view_base != VIEW_CHAN_MONITOR) {
-    // Flight Mode Name
     uint8_t mode = mixerCurrentFlightMode;
-    lcdDrawSizedText(PHASE_X, PHASE_Y, g_model.flightModeData[mode].name, sizeof(g_model.flightModeData[mode].name), ZCHAR | PHASE_FLAGS);
 
     // Model Name
     putsModelName(MODELNAME_X, MODELNAME_Y, g_model.header.name, g_eeGeneral.currModel, BIGSIZE);
+
+    // Flight Mode Name (drawn after the model name, whose text box would otherwise clip it)
+    lcdDrawSizedText(PHASE_X, PHASE_Y, g_model.flightModeData[mode].name, sizeof(g_model.flightModeData[mode].name), ZCHAR | PHASE_FLAGS);
 
     // Main Voltage (or alarm if any)
     displayVoltageOrAlarm();
 
     // Timer 1
+#if defined(PCBI6S)
+    // i6s: small timer 1, top-right, value only (the mode label of drawTimerWithMode would overlap the model name)
+    if (g_model.timers[0].mode) {
+      int32_t t1 = timersStates[0].val;
+      drawTimer(123, 4, t1, RIGHT | (t1 < 0 ? (BLINK | INVERS) : 0));
+    }
+#else
     drawTimerWithMode(125, 2 * FH, 0, RIGHT | DBLSIZE);
+#endif
 
     // Trims sliders
     displayTrims(mode);
