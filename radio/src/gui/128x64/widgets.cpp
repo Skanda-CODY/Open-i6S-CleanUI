@@ -44,11 +44,13 @@ void drawCheckBox(coord_t x, coord_t y, uint8_t value, LcdFlags attr)
 
 void drawScreenIndex(uint8_t index, uint8_t count, uint8_t attr)
 {
-  // draws in the dark header bar: always light text (INVERS) there
-  lcdDrawNumber(LCD_W, 0, count, RIGHT | INVERS);
+  // draws in the dark header bar: always light text (INVERS) there; the
+  // header text row is shifted down 1 px so it keeps a 1-px margin in the bar
+  const coord_t ty = 1;
+  lcdDrawNumber(LCD_W, ty, count, RIGHT | INVERS);
   coord_t x = 1+LCD_W-FW*(count>9 ? 3 : 2);
-  lcdDrawChar(x, 0, '/', INVERS);
-  lcdDrawNumber(x, 0, index+1, RIGHT | INVERS);
+  lcdDrawChar(x, ty, '/', INVERS);
+  lcdDrawNumber(x, ty, index+1, RIGHT | INVERS);
 }
 
 void drawVerticalScrollbar(coord_t x, coord_t y, coord_t h, uint16_t offset, uint16_t count, uint8_t visible)
@@ -81,15 +83,17 @@ void drawGauge(coord_t x, coord_t y, coord_t w, coord_t h, int32_t val, int32_t 
 // FlySky screens (dark title strip, boxed content below).
 void title(const char * s)
 {
-  lcdDrawFilledRect(0, 0, LCD_W, FH, SOLID, FORCE);
-  // small left-pointing back arrow
+  // The bar is FH+1 (9 px) tall and the 7-px glyphs sit at y=1, giving a
+  // 1-px margin above and below the text inside the dark band.
+  lcdDrawFilledRect(0, 0, LCD_W, FH + 1, SOLID, FORCE);
+  // small left-pointing back arrow (vertically centred in the bar)
   for (coord_t dp = -3; dp <= 3; dp++) {
     coord_t len = 3 - (dp < 0 ? -dp : dp);
     for (coord_t dx = 0; dx <= len; dx++)
-      lcdDrawPoint(3 + dx, 4 + dp, ERASE);
+      lcdDrawPoint(3 + dx, 5 + dp, ERASE);
   }
   uint8_t w = getTextWidth(s);
-  lcdDrawText((LCD_W - (coord_t)w) / 2, 0, s, INVERS);
+  lcdDrawText((LCD_W - (coord_t)w) / 2, 1, s, INVERS);
 }
 
 // OpenI6S skin: a section heading (group label row) shown as a slim dark

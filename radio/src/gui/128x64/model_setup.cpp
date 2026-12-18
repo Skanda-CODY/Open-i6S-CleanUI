@@ -262,6 +262,68 @@ void onBindMenu(const char * result)
 #endif
 
 
+// ---------------------------------------------------------------------------
+// OpenI6S timer cards.
+// Every timer (Timer 1/2/3) is drawn as its own 1-px outlined card that holds
+// the timer title plus all of its attributes (Name, Persist., Minute,
+// Countdown).  Layout of a card, in pixels (y = top of the 7-px glyph row):
+//    y-2  : top border line
+//    y-1  : 1-px padding
+//    y    : text row 0 (Timer N)
+//    y+8  : row 1 (Name) ... rows every 8 px ...
+//    y+32 : row 4 (Countdown)
+//    y+33 : 1-px padding
+//    y+40 : bottom border line
+//    y+41 : 1-px gap
+//    next card starts at y+42 (its title text at y+44 => row step 12)
+// The rows are positioned sequentially (rowY) instead of the fixed 8-px slot
+// pitch, so menu scroll positions are re-checked afterwards to keep the
+// selected row fully on screen.
+// ---------------------------------------------------------------------------
+#define MS_IS_TIMER_ROW(k) ((k) >= ITEM_MODEL_TIMER1 && (k) <= ITEM_MODEL_TIMER3_COUNTDOWN_BEEP)
+
+static coord_t modelSetupRowStep(uint8_t k)
+{
+  if (MS_IS_TIMER_ROW(k)) {
+    const uint8_t inTimer = (k - ITEM_MODEL_TIMER1) % 5;
+    if (inTimer < 4) {
+      return FH;   // next field of the same card
+    }
+    // last field of a card: pad 1 + bottom border 1 + gap 1 + top border 1 + pad 1
+    return (k == ITEM_MODEL_TIMER3_COUNTDOWN_BEEP) ? 10 : 12;
+  }
+  if (k == ITEM_MODEL_NAME) {
+    return 10;    // blank row + top border + 1-px padding above the first card
+  }
+  return FH;
+}
+
+// Returns the y coordinate (top of the text row) of row `sub` for the given
+// scroll offset, or -1 if that row is not fully visible.  Mirrors the row
+// walking of the drawing loop (hidden rows are skipped).
+static coord_t modelSetupSelectedY(const uint8_t * tab, uint8_t startOffset, uint8_t sub)
+{
+  coord_t yy = MENU_HEADER_HEIGHT + 1;
+  for (uint32_t i = 0; i < NUM_BODY_LINES; ++i) {
+    uint8_t k = i + startOffset;
+    for (int j = 0; j <= k; j++) {
+      if (tab[j + HEADER_LINE] == HIDDEN_ROW) {
+        if (++k >= 250) {
+          return -1;
+        }
+      }
+    }
+    if (k == sub) {
+      return (yy + 6 <= LCD_H - 1) ? yy : -1;   // fully visible glyph rows only
+    }
+    yy += modelSetupRowStep(k);
+    if (yy > LCD_H) {
+      return -1;
+    }
+  }
+  return -1;
+}
+
 void menuModelSetup(event_t event)
 {
 #if defined(PCBXLITE)
@@ -385,8 +447,20 @@ void menuModelSetup(event_t event)
   uint8_t sub = menuVerticalPosition - HEADER_LINE;
   int8_t editMode = s_editMode;
 
+  // keep the selected row fully visible under the spaced timer-card layout
+  while (menuVerticalOffset > 0 && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
+    menuVerticalOffset--;
+  }
+  if (menuVerticalOffset == 0 && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
+    // not reachable with the standard layout; scroll forward if ever needed
+    while (menuVerticalOffset < sub && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
+      menuVerticalOffset++;
+    }
+  }
+
+  coord_t rowY = MENU_HEADER_HEIGHT + 1;
   for (uint32_t i=0; i<NUM_BODY_LINES; ++i) {
-    coord_t y = MENU_HEADER_HEIGHT + 1 + i*FH;
+    coord_t y = rowY;
     uint8_t k = i + menuVerticalOffset;
     for (int j=0; j<=k; j++) {
       if (mstate_tab[j+HEADER_LINE] == HIDDEN_ROW) {
@@ -399,21 +473,19 @@ void menuModelSetup(event_t event)
     LcdFlags blink = ((editMode > 0) ? BLINK|INVERS : INVERS);
     LcdFlags attr = (sub == k ? blink : 0);
 
-    // OpenI6S UI: draw a frame around each timer group (Timer 1/2/3) so it is
-    // clear which rows (Name, Persist., Minute, Countdown) belong to which
-    // timer.  Each timer is 5 rows; the frame uses the 1 unused pixel row at
-    // the bottom of the 8-pixel text rows for the top/bottom edges and the
-    // free left margin (x=0) / right margin (x=LCD_W-5, leaving the touch
-    // arrow zone intact) for the sides.
-    if (k >= ITEM_MODEL_TIMER1 && k <= ITEM_MODEL_TIMER3_COUNTDOWN_BEEP) {
+    // OpenI6S timer cards: 1-px outline per timer, 1-px padding inside and
+    // 1-px gap between cards (see modelSetupRowStep()).
+    if (MS_IS_TIMER_ROW(k)) {
       const uint8_t inTimer = (k - ITEM_MODEL_TIMER1) % 5;  // 0=Timer N, 1=Name, 2=Persist., 3=Minute, 4=Countdown
-      lcdDrawSolidVerticalLine(0, y, FH);
-      lcdDrawSolidVerticalLine(LCD_W - 5, y, FH);
-      if (inTimer == 0) {
-        lcdDrawSolidHorizontalLine(0, y - 1, LCD_W - 4);
+      const coord_t boxRight = LCD_W - 5;   // leaves the right touch arrow zone (x>=124) free
+      // side lines span from 1 px above the glyphs to their bottom row
+      lcdDrawSolidVerticalLine(0, y - 1, FH);
+      lcdDrawSolidVerticalLine(boxRight, y - 1, FH);
+      if (inTimer == 0 && y - 2 >= MENU_HEADER_HEIGHT) {
+        lcdDrawSolidHorizontalLine(0, y - 2, boxRight + 1);      // top border
       }
       if (inTimer == 4) {
-        lcdDrawSolidHorizontalLine(0, y + FH - 1, LCD_W - 4);
+        lcdDrawSolidHorizontalLine(0, y + FH, boxRight + 1);     // bottom border (after 1-px pad)
       }
     }
     switch (k) {
@@ -1419,6 +1491,7 @@ void menuModelSetup(event_t event)
       }
 #endif
     }
+    rowY += modelSetupRowStep(k);
   }
 
 #if defined(AFHDS2A)
