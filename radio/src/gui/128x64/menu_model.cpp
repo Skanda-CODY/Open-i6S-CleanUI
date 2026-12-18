@@ -58,7 +58,7 @@ uint8_t s_copySrcCh;
 
 void editSingleName(coord_t x, coord_t y, const char * label, char * name, uint8_t size, event_t event, uint8_t active)
 {
-  lcdDrawTextAlignedLeft(y, label);
+  lcdDrawText(2, y, label);   // OpenI6S skin: inset 2px inside the row card border
   editName(x, y, name, size, event, active);
 }
 
