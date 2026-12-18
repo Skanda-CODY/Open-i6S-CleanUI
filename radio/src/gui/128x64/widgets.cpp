@@ -125,7 +125,8 @@ void uiRowFillSelected(coord_t y)
 choice_t editChoice(coord_t x, coord_t y, const char * label, const char *values, choice_t value, choice_t min, choice_t max, LcdFlags attr, event_t event, coord_t lblX, IsValueAvailable isValueAvailable)
 {
   if (label) {
-    lcdDrawText(lblX, y, label);
+    // OpenI6S skin: default labels are inset 2 px from the row card border
+    lcdDrawText(lblX ? lblX : 2, y, label);
   }
   if (values) lcdDrawTextAtIndex(x, y, values, value-min, attr);
   if (attr & (~RIGHT)) value = checkIncDec(event, value, min, max, (menuVerticalPositions[0] == 0) ? EE_MODEL : EE_GENERAL, isValueAvailable);

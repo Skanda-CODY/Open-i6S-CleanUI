@@ -214,7 +214,7 @@ enum MenuModelSetupItems {
 void editTimerCountdown(int timerIdx, coord_t y, LcdFlags attr, event_t event)
 {
   TimerData & timer = g_model.timers[timerIdx];
-  lcdDrawTextAlignedLeft(y, STR_BEEPCOUNTDOWN);
+  lcdDrawText(2, y, STR_BEEPCOUNTDOWN);
   lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_VBEEPCOUNTDOWN, timer.countdownBeep, (menuHorizontalPosition == 0 ? attr : 0));
   if (timer.countdownBeep != COUNTDOWN_SILENT) {
     lcdDrawNumber(MODEL_SETUP_2ND_COLUMN + 6 * FW, y, TIMER_COUNTDOWN_START(timerIdx), (menuHorizontalPosition == 1 ? attr : 0) | LEFT);
@@ -287,15 +287,11 @@ static coord_t modelSetupRowStep(uint8_t k)
   if (MS_IS_TIMER_ROW(k)) {
     const uint8_t inTimer = (k - ITEM_MODEL_TIMER1) % 5;
     if (inTimer < 4) {
-      return FH;   // next field of the same card
+      return FH;   // next field of the same timer card
     }
-    // last field of a card: pad 1 + bottom border 1 + gap 1 + top border 1 + pad 1
-    return (k == ITEM_MODEL_TIMER3_COUNTDOWN_BEEP) ? 10 : 12;
   }
-  if (k == ITEM_MODEL_NAME) {
-    return 10;    // blank row + top border + 1-px padding above the first card
-  }
-  return FH;
+  // every other row is its own 12-px-pitch bordered card (1-px gap)
+  return 12;
 }
 
 // Returns the y coordinate (top of the text row) of row `sub` for the given
@@ -608,7 +604,7 @@ void menuModelSetup(event_t event)
 
       case ITEM_MODEL_THROTTLE_TRACE:
       {
-        lcdDrawTextAlignedLeft(y, STR_TTRACE);
+        lcdDrawText(2, y, STR_TTRACE);
         if (attr) CHECK_INCDEC_MODELVAR_ZERO(event, g_model.thrTraceSrc, NUM_POTS+NUM_SLIDERS+MAX_OUTPUT_CHANNELS);
         uint8_t idx = g_model.thrTraceSrc + MIXSRC_Thr;
         if (idx > MIXSRC_Thr)
@@ -664,7 +660,7 @@ void menuModelSetup(event_t event)
           swarnstate_t states = g_model.switchWarningState;
           char c;
 
-          lcdDrawTextAlignedLeft(y, STR_SWITCHWARNING);
+          lcdDrawText(2, y, STR_SWITCHWARNING);
 #if defined(PCBXLITE)
           lcdDrawText(LCD_W, y, "<]", RIGHT);
           if (attr) {
@@ -723,7 +719,7 @@ void menuModelSetup(event_t event)
           }
 #else //PCBTARANIS
       {
-        lcdDrawTextAlignedLeft(y, STR_SWITCHWARNING);
+        lcdDrawText(2, y, STR_SWITCHWARNING);
         swarnstate_t states = g_model.switchWarningState;
         char c;
         if (attr) {
@@ -777,7 +773,7 @@ void menuModelSetup(event_t event)
       }
 #if defined(PCBTARANIS)
       case ITEM_MODEL_POTS_WARNING:
-        lcdDrawTextAlignedLeft(y, STR_POTWARNING);
+        lcdDrawText(2, y, STR_POTWARNING);
         lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, "\004""OFF\0""Man\0""Auto", g_model.potsWarnMode, (menuHorizontalPosition == 0) ? attr : 0);
         if (attr && (menuHorizontalPosition == 0)) {
           CHECK_INCDEC_MODELVAR(event, g_model.potsWarnMode, POTS_WARN_OFF, POTS_WARN_AUTO);
@@ -825,7 +821,7 @@ void menuModelSetup(event_t event)
 #endif
 
       case ITEM_MODEL_BEEP_CENTER:
-        lcdDrawTextAlignedLeft(y, STR_BEEPCTR);
+        lcdDrawText(2, y, STR_BEEPCTR);
         for (uint32_t i=0; i<NUM_STICKS+NUM_POTS+NUM_SLIDERS+NUM_ROTARY_ENCODERS; i++) {
           // TODO flash saving, \001 not needed in STR_RETA123
           coord_t x = MODEL_SETUP_2ND_COLUMN+i*FW;
@@ -843,7 +839,7 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_USE_GLOBAL_FUNCTIONS:
-        lcdDrawTextAlignedLeft(y, STR_USE_GLOBAL_FUNCS);
+        lcdDrawText(2, y, STR_USE_GLOBAL_FUNCS);
         drawCheckBox(MODEL_SETUP_2ND_COLUMN, y, !g_model.noGlobalFunctions, attr);
         if (attr) g_model.noGlobalFunctions = !checkIncDecModel(event, !g_model.noGlobalFunctions, 0, 1);
         break;
@@ -855,7 +851,7 @@ void menuModelSetup(event_t event)
 #endif
 #if defined(PCBTARANIS) 
       case ITEM_MODEL_INTERNAL_MODULE_MODE:
-        lcdDrawTextAlignedLeft(y, INDENT TR_MODE);
+        lcdDrawText(2, y, INDENT TR_MODE);
         lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_XJT_PROTOCOLS, 1+g_model.moduleData[0].rfProtocol, attr);
         if (attr) {
           g_model.moduleData[INTERNAL_MODULE].rfProtocol = checkIncDec(event, g_model.moduleData[INTERNAL_MODULE].rfProtocol, RF_PROTO_OFF, RF_PROTO_LAST, EE_MODEL, isRfProtocolAvailable);
@@ -871,7 +867,7 @@ void menuModelSetup(event_t event)
 #endif
 #if defined(PCBI6X) 
       case ITEM_MODEL_INTERNAL_MODULE_MODE:
-        lcdDrawTextAlignedLeft(y, INDENT TR_MODE);
+        lcdDrawText(2, y, INDENT TR_MODE);
         lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_I6X_PROTOCOLS, g_model.moduleData[INTERNAL_MODULE].rfProtocol, attr);
         if (attr) {
           g_model.moduleData[INTERNAL_MODULE].rfProtocol = 
@@ -888,7 +884,7 @@ void menuModelSetup(event_t event)
         }
         break;
       case ITEM_MODEL_INTERNAL_MODULE_SUBTYPE:
-        lcdDrawTextAlignedLeft(y, INDENT "Subtype");
+        lcdDrawText(2, y, INDENT "Subtype");
         lcdDrawTextAtIndex(
           MODEL_SETUP_2ND_COLUMN, 
           y, 
@@ -906,7 +902,7 @@ void menuModelSetup(event_t event)
         }
         break;
       case ITEM_MODEL_INTERNAL_MODULE_SERVOFREQ:
-        lcdDrawTextAlignedLeft(y, INDENT "Servo rate");
+        lcdDrawText(2, y, INDENT "Servo rate");
         lcdDrawNumber(MODEL_SETUP_2ND_COLUMN, y, g_model.moduleData[INTERNAL_MODULE].afhds2a.servoFreq, attr|LEFT);
 //        lcdDrawText(lcdLastRightPos, y, STR_MS, attr);
         if (attr) {
@@ -921,7 +917,7 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_EXTERNAL_MODULE_MODE:
-        lcdDrawTextAlignedLeft(y, INDENT TR_MODE);
+        lcdDrawText(2, y, INDENT TR_MODE);
         lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_TARANIS_PROTOCOLS, g_model.moduleData[EXTERNAL_MODULE].type, menuHorizontalPosition==0 ? attr : 0);
 #if !defined(PCBI6X)
         if (isModuleXJT(EXTERNAL_MODULE))
@@ -1013,7 +1009,7 @@ void menuModelSetup(event_t event)
 #if defined(MULTIMODULE)
       case ITEM_MODEL_EXTERNAL_MODULE_SUBTYPE:
       {
-        lcdDrawTextAlignedLeft(y, STR_SUBTYPE);
+        lcdDrawText(2, y, STR_SUBTYPE);
         uint8_t multi_rfProto = g_model.moduleData[EXTERNAL_MODULE].getMultiProtocol(true);
         const mm_protocol_definition * pdef = getMultiProtocolDefinition(multi_rfProto);
 
@@ -1064,7 +1060,7 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_TRAINER_MODE:
-        lcdDrawTextAlignedLeft(y, INDENT TR_MODE);
+        lcdDrawText(2, y, INDENT TR_MODE);
         lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_VTRAINERMODES, g_model.trainerData.mode, attr);
         if (attr) {
           g_model.trainerData.mode = checkIncDec(event, g_model.trainerData.mode, 0, TRAINER_MODE_MAX(), EE_MODEL, isTrainerModeAvailable);
@@ -1135,7 +1131,7 @@ void menuModelSetup(event_t event)
       {
         uint8_t moduleIdx = CURRENT_MODULE_EDITED(k);
         ModuleData & moduleData = g_model.moduleData[moduleIdx];
-        lcdDrawTextAlignedLeft(y, STR_CHANNELRANGE);
+        lcdDrawText(2, y, STR_CHANNELRANGE);
         if ((int8_t)PORT_CHANNELS_ROWS(moduleIdx) >= 0) {
           lcdDrawText(MODEL_SETUP_2ND_COLUMN, y, STR_CH, menuHorizontalPosition==0 ? attr : 0);
           lcdDrawNumber(lcdLastRightPos, y, moduleData.channelsStart+1, LEFT | (menuHorizontalPosition==0 ? attr : 0));
@@ -1169,7 +1165,7 @@ void menuModelSetup(event_t event)
         uint8_t moduleIdx = CURRENT_MODULE_EDITED(k);
         ModuleData & moduleData = g_model.moduleData[moduleIdx];
         if (isModulePPM(moduleIdx)) {
-          lcdDrawTextAlignedLeft(y, STR_PPMFRAME);
+          lcdDrawText(2, y, STR_PPMFRAME);
           lcdDrawText(MODEL_SETUP_2ND_COLUMN+3*FW, y, STR_MS);
           lcdDrawNumber(MODEL_SETUP_2ND_COLUMN, y, (int16_t)moduleData.ppm.frameLength * PPM_STEP_SIZE + PPM_DEF_PERIOD, (menuHorizontalPosition<=0 ? attr : 0) | PREC1|LEFT);
           lcdDrawChar(MODEL_SETUP_2ND_COLUMN+8*FW+2, y, 'u');
@@ -1190,7 +1186,7 @@ void menuModelSetup(event_t event)
           }
         }
         else if (isModuleSBUS(moduleIdx)) {
-          lcdDrawTextAlignedLeft(y, STR_REFRESHRATE);
+          lcdDrawText(2, y, STR_REFRESHRATE);
           lcdDrawNumber(MODEL_SETUP_2ND_COLUMN, y, (int16_t)moduleData.sbus.refreshRate * SBUS_STEPSIZE + SBUS_DEF_PERIOD, (menuHorizontalPosition<=0 ? attr : 0) | PREC1|LEFT);
           lcdDrawText(lcdLastRightPos, y, STR_MS);
           lcdDrawText(MODEL_SETUP_2ND_COLUMN+5*FW+2, y, moduleData.sbus.noninverted ? "no inv" : "normal", (CURSOR_ON_LINE() || menuHorizontalPosition==1) ? attr : 0);
@@ -1210,12 +1206,12 @@ void menuModelSetup(event_t event)
           coord_t xOffsetBind = MODEL_SETUP_BIND_OFS;
           if (isModuleXJT(moduleIdx) && IS_D8_RX(moduleIdx)) {
             xOffsetBind = 0;
-            lcdDrawTextAlignedLeft(y, STR_RECEIVER);
+            lcdDrawText(2, y, STR_RECEIVER);
             if (attr) l_posHorz += 1;
 //          } else if (isModuleCrossfire(moduleIdx)) {
-//            lcdDrawTextAlignedLeft(y, STR_RECEIVER);
+//            lcdDrawText(2, y, STR_RECEIVER);
           } else {
-            lcdDrawTextAlignedLeft(y, STR_RECEIVER);
+            lcdDrawText(2, y, STR_RECEIVER);
           }
           if (isModulePXX(moduleIdx) || isModuleDSM2(moduleIdx) || isModuleMultimodule(moduleIdx) || isModuleCrossfire(moduleIdx) || isModuleA7105(moduleIdx)) {
             if (xOffsetBind)
@@ -1331,7 +1327,7 @@ void menuModelSetup(event_t event)
       case ITEM_MODEL_EXTERNAL_MODULE_FAILSAFE: {
         uint8_t moduleIdx = CURRENT_MODULE_EDITED(k);
         ModuleData &moduleData = g_model.moduleData[moduleIdx];
-        lcdDrawTextAlignedLeft(y, STR_FAILSAFE);
+        lcdDrawText(2, y, STR_FAILSAFE);
         lcdDrawTextAtIndex(MODEL_SETUP_2ND_COLUMN, y, STR_VFAILSAFE, moduleData.failsafeMode, menuHorizontalPosition == 0 ? attr : 0);
         if (moduleData.failsafeMode == FAILSAFE_CUSTOM)
           lcdDrawText(MODEL_SETUP_2ND_COLUMN + MODEL_SETUP_SET_FAILSAFE_OFS, y, STR_SET, menuHorizontalPosition == 1 ? attr : 0);
@@ -1390,7 +1386,7 @@ void menuModelSetup(event_t event)
           const uint8_t multi_proto = g_model.moduleData[EXTERNAL_MODULE].getMultiProtocol(true);
           const mm_protocol_definition * pdef = getMultiProtocolDefinition(multi_proto);
           if (pdef->optionsstr)
-            lcdDrawTextAlignedLeft(y, pdef->optionsstr);
+            lcdDrawText(2, y, pdef->optionsstr);
 
           if (multi_proto == MM_RF_PROTO_FS_AFHDS2A)
             optionValue = 50 + 5 * optionValue;
@@ -1410,7 +1406,7 @@ void menuModelSetup(event_t event)
         }
 #endif
         if (isModuleR9M(moduleIdx)) {
-          lcdDrawTextAlignedLeft(y, STR_MODULE_TELEMETRY);
+          lcdDrawText(2, y, STR_MODULE_TELEMETRY);
           if (IS_TELEMETRY_INTERNAL_MODULE()) {
             lcdDrawText(MODEL_SETUP_2ND_COLUMN, y, STR_DISABLE_INTERNAL);
           }
@@ -1419,7 +1415,7 @@ void menuModelSetup(event_t event)
           }
         }
         else if (isModuleSBUS(moduleIdx)) {
-          lcdDrawTextAlignedLeft(y, STR_WARN_BATTVOLTAGE);
+          lcdDrawText(2, y, STR_WARN_BATTVOLTAGE);
           putsVolts(lcdLastRightPos, y, getBatteryVoltage(), attr | PREC2 | LEFT);
         }
         break;
@@ -1429,7 +1425,7 @@ void menuModelSetup(event_t event)
       {
         uint8_t moduleIdx = CURRENT_MODULE_EDITED(k);
         if (isModuleR9M(moduleIdx)) {
-          lcdDrawTextAlignedLeft(y, TR_MULTI_RFPOWER);
+          lcdDrawText(2, y, TR_MULTI_RFPOWER);
           if (isModuleR9M_FCC_VARIANT(moduleIdx)) {
             g_model.moduleData[moduleIdx].pxx.power = min((uint8_t)g_model.moduleData[moduleIdx].pxx.power, (uint8_t)R9M_FCC_POWER_MAX); // Lite FCC has only one setting
 #if defined(PCBXLITE) && !defined(MODULE_R9M_FULLSIZE)    // R9M lite FCC has only one power value, so displayed for info only
@@ -1473,7 +1469,7 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_EXTERNAL_MODULE_STATUS: {
-        lcdDrawTextAlignedLeft(y, STR_MODULE_STATUS);
+        lcdDrawText(2, y, STR_MODULE_STATUS);
 
         char statusText[64];
         multiModuleStatus.getStatusString(statusText);
@@ -1482,7 +1478,7 @@ void menuModelSetup(event_t event)
       }
 
       case ITEM_MODEL_EXTERNAL_MODULE_SYNCSTATUS: {
-        lcdDrawTextAlignedLeft(y, STR_MODULE_SYNC);
+        lcdDrawText(2, y, STR_MODULE_SYNC);
 
         char statusText[64];
         multiSyncStatus.getRefreshString(statusText);
@@ -1491,11 +1487,15 @@ void menuModelSetup(event_t event)
       }
 #endif
     }
-    // OpenI6S list skin: dotted separator + filled selected row for the
-    // ordinary option rows (timer cards have their own outline).
+    // OpenI6S row cards: every ordinary option row is a full 4-sided
+    // rectangle with the selected row filled inside (timer rows draw their
+    // own group card above).
     if (!MS_IS_TIMER_ROW(k) && mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
-      if (attr) uiRowFillSelected(y);
-      uiRowSeparator(y);
+      if (attr) {
+        for (coord_t r = -1; r < FH; ++r)
+          lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
+      }
+      lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE | ROUND);
     }
     rowY += modelSetupRowStep(k);
   }
