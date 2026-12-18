@@ -186,7 +186,7 @@ void menuRadioHardware(event_t event)
         break;
 
       case ITEM_RADIO_HARDWARE_LABEL_POTS:
-        lcdDrawTextAlignedLeft(y, STR_POTS);
+        uiSectionHeader(y, STR_POTS);
         break;
 
       case ITEM_RADIO_HARDWARE_POT1:
@@ -208,7 +208,7 @@ void menuRadioHardware(event_t event)
       }
 
       case ITEM_RADIO_HARDWARE_LABEL_SWITCHES:
-        lcdDrawTextAlignedLeft(y, STR_SWITCHES);
+        uiSectionHeader(y, STR_SWITCHES);
         break;
 
       case ITEM_RADIO_HARDWARE_SA:

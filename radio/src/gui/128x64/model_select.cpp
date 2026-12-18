@@ -299,6 +299,10 @@ void menuModelSelect(event_t event)
   lcdDrawNumber(lcdLastRightPos+3, 0, reusableBuffer.modelsel.eepromfree, LEFT);
 #endif
 
+  // OpenI6S skin: draw the dark title bar first, then the page index on top
+  // of it (drawScreenIndex renders light text for the dark bar).
+  TITLE(STR_MENUMODELSEL);
+
 #if defined(PCBX7)
   drawScreenIndex(MENU_MODEL_SELECT, DIM(menuTabModel), 0);
 #elif defined(ROTARY_ENCODER_NAVIGATION)
@@ -306,8 +310,6 @@ void menuModelSelect(event_t event)
 #else
   drawScreenIndex(MENU_MODEL_SELECT, DIM(menuTabModel), (sub == g_eeGeneral.currModel) ? INVERS : 0);
 #endif
-
-  TITLE(STR_MENUMODELSEL);
 
   for (uint32_t i=0; i<NUM_BODY_LINES; i++) {
     coord_t y = MENU_HEADER_HEIGHT + 1 + i*FH;

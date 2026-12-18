@@ -532,7 +532,7 @@ void menuModelTelemetry(event_t event)
 
 
       case ITEM_TELEMETRY_RSSI_LABEL:
-        lcdDrawTextAlignedLeft(y, "RQly");
+        uiSectionHeader(y, "RQly");
         break;
 
       case ITEM_TELEMETRY_RSSI_ALARM1:
@@ -554,7 +554,7 @@ void menuModelTelemetry(event_t event)
 
 #if defined(VARIO)
       case ITEM_TELEMETRY_VARIO_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_VARIO);
+        uiSectionHeader(y, STR_VARIO);
         break;
 
       case ITEM_TELEMETRY_VARIO_SOURCE:

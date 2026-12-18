@@ -135,7 +135,7 @@ void menuModelExpoOne(event_t event)
         break;
 
       case EXPO_FIELD_CURVE_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_CURVE);
+        uiSectionHeader(y, STR_CURVE);
         break;
 
       case EXPO_FIELD_CURVE:
@@ -144,7 +144,7 @@ void menuModelExpoOne(event_t event)
 
 #if defined(FLIGHT_MODES)
       case EXPO_FIELD_FLIGHT_MODES_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_FLMODE);
+        uiSectionHeader(y, STR_FLMODE);
         break;
 
       case EXPO_FIELD_FLIGHT_MODES:

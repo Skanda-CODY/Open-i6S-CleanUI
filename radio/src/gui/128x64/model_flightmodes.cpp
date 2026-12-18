@@ -149,7 +149,7 @@ void menuModelFlightModeOne(event_t event)
 
 #if defined(GVARS) && !defined(PCBSTD)
       case ITEM_MODEL_FLIGHT_MODE_GVARS_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_GLOBAL_VARS);
+        uiSectionHeader(y, STR_GLOBAL_VARS);
         break;
 
       default:

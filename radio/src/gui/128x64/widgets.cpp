@@ -44,10 +44,11 @@ void drawCheckBox(coord_t x, coord_t y, uint8_t value, LcdFlags attr)
 
 void drawScreenIndex(uint8_t index, uint8_t count, uint8_t attr)
 {
-  lcdDrawNumber(LCD_W, 0, count, RIGHT | attr);
+  // draws in the dark header bar: always light text (INVERS) there
+  lcdDrawNumber(LCD_W, 0, count, RIGHT | INVERS);
   coord_t x = 1+LCD_W-FW*(count>9 ? 3 : 2);
-  lcdDrawChar(x, 0, '/', attr);
-  lcdDrawNumber(x, 0, index+1, RIGHT | attr);
+  lcdDrawChar(x, 0, '/', INVERS);
+  lcdDrawNumber(x, 0, index+1, RIGHT | INVERS);
 }
 
 void drawVerticalScrollbar(coord_t x, coord_t y, coord_t h, uint16_t offset, uint16_t count, uint8_t visible)
@@ -75,9 +76,31 @@ void drawGauge(coord_t x, coord_t y, coord_t w, coord_t h, int32_t val, int32_t 
   }
 }
 
+// OpenI6S skin: full-width dark header bar with a light back-arrow on the
+// left and the (centred) title in light text - same language as the stock
+// FlySky screens (dark title strip, boxed content below).
 void title(const char * s)
 {
-  lcdDrawText(0, 0, s, INVERS);
+  lcdDrawFilledRect(0, 0, LCD_W, FH, SOLID, FORCE);
+  // small left-pointing back arrow
+  for (coord_t dp = -3; dp <= 3; dp++) {
+    coord_t len = 3 - (dp < 0 ? -dp : dp);
+    for (coord_t dx = 0; dx <= len; dx++)
+      lcdDrawPoint(3 + dx, 4 + dp, ERASE);
+  }
+  uint8_t w = getTextWidth(s);
+  lcdDrawText((LCD_W - (coord_t)w) / 2, 0, s, INVERS);
+}
+
+// OpenI6S skin: a section heading (group label row) shown as a slim dark
+// band with light text, matching the title bar's look.
+void uiSectionHeader(coord_t y, const char * s)
+{
+  // The band starts one pixel above the text row and is FH+1 pixels tall,
+  // so the 7-pixel glyphs keep a 1-pixel margin inside the band top and
+  // bottom (the extra row uses the unused bottom pixel row of the line above).
+  lcdDrawFilledRect(0, y - 1, LCD_W, FH + 1, SOLID, FORCE);
+  lcdDrawText(2, y, s, INVERS);
 }
 
 choice_t editChoice(coord_t x, coord_t y, const char * label, const char *values, choice_t value, choice_t min, choice_t max, LcdFlags attr, event_t event, coord_t lblX, IsValueAvailable isValueAvailable)

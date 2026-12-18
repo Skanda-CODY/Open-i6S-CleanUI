@@ -251,7 +251,7 @@ void menuRadioSetup(event_t event)
 #endif
 
       case ITEM_SETUP_SOUND_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_SOUND_LABEL);
+        uiSectionHeader(y, STR_SOUND_LABEL);
         break;
 
 #if defined(AUDIO)
@@ -320,7 +320,7 @@ void menuRadioSetup(event_t event)
 
 #if defined(VARIO)
       case ITEM_SETUP_VARIO_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_VARIO);
+        uiSectionHeader(y, STR_VARIO);
         break;
       case ITEM_SETUP_VARIO_VOLUME:
         g_eeGeneral.varioVolume = slider_5pos(y, g_eeGeneral.varioVolume, event, attr, TR_SPEAKER_VOLUME);
@@ -347,7 +347,7 @@ void menuRadioSetup(event_t event)
 
 #if defined(HAPTIC)
       case ITEM_SETUP_HAPTIC_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_HAPTIC_LABEL);
+        uiSectionHeader(y, STR_HAPTIC_LABEL);
         break;
 
       case ITEM_SETUP_HAPTIC_MODE:
@@ -373,7 +373,7 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_SETUP_ALARMS_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_ALARMS_LABEL);
+        uiSectionHeader(y, STR_ALARMS_LABEL);
         break;
 
       case ITEM_SETUP_BATTERY_WARNING:
@@ -421,7 +421,7 @@ void menuRadioSetup(event_t event)
 #endif
 
       case ITEM_SETUP_BACKLIGHT_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_BACKLIGHT_LABEL);
+        uiSectionHeader(y, STR_BACKLIGHT_LABEL);
         break;
 
       case ITEM_SETUP_BACKLIGHT_MODE:

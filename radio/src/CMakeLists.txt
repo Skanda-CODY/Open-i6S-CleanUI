@@ -512,11 +512,15 @@ if(NOT MSVC)
     #   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     # )
 
-    add_custom_command(
-      TARGET firmware POST_BUILD
-      COMMAND ${PROJECT_SOURCE_DIR}/tools/get-fw-size.sh firmware.elf 0x20000 0x4000
-      WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-    )
+    # Original runs the bash script directly (works on Linux/CI). On Windows
+    # cmd cannot execute a .sh file, so only add this when not WIN32.
+    if(NOT WIN32)
+      add_custom_command(
+        TARGET firmware POST_BUILD
+        COMMAND ${PROJECT_SOURCE_DIR}/tools/get-fw-size.sh firmware.elf 0x20000 0x4000
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+      )
+    endif()
 
     find_program(GAWK gawk HINTS "c:/cygwin/bin/" "c:/msys/bin/" DOC "gawk for firmware size report.")  # OS X might only have "awk"
     if (BASH AND GAWK)

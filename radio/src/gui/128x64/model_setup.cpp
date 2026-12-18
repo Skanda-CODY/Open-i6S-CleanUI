@@ -398,6 +398,24 @@ void menuModelSetup(event_t event)
 
     LcdFlags blink = ((editMode > 0) ? BLINK|INVERS : INVERS);
     LcdFlags attr = (sub == k ? blink : 0);
+
+    // OpenI6S UI: draw a frame around each timer group (Timer 1/2/3) so it is
+    // clear which rows (Name, Persist., Minute, Countdown) belong to which
+    // timer.  Each timer is 5 rows; the frame uses the 1 unused pixel row at
+    // the bottom of the 8-pixel text rows for the top/bottom edges and the
+    // free left margin (x=0) / right margin (x=LCD_W-5, leaving the touch
+    // arrow zone intact) for the sides.
+    if (k >= ITEM_MODEL_TIMER1 && k <= ITEM_MODEL_TIMER3_COUNTDOWN_BEEP) {
+      const uint8_t inTimer = (k - ITEM_MODEL_TIMER1) % 5;  // 0=Timer N, 1=Name, 2=Persist., 3=Minute, 4=Countdown
+      lcdDrawSolidVerticalLine(0, y, FH);
+      lcdDrawSolidVerticalLine(LCD_W - 5, y, FH);
+      if (inTimer == 0) {
+        lcdDrawSolidHorizontalLine(0, y - 1, LCD_W - 4);
+      }
+      if (inTimer == 4) {
+        lcdDrawSolidHorizontalLine(0, y + FH - 1, LCD_W - 4);
+      }
+    }
     switch (k) {
       case ITEM_MODEL_NAME:
         editSingleName(MODEL_SETUP_2ND_COLUMN, y, STR_MODELNAME, g_model.header.name, sizeof(g_model.header.name), event, attr);
@@ -409,7 +427,7 @@ void menuModelSetup(event_t event)
       {
         unsigned int timerIdx = (k>=ITEM_MODEL_TIMER3 ? 2 : (k>=ITEM_MODEL_TIMER2 ? 1 : 0));
         TimerData * timer = &g_model.timers[timerIdx];
-        drawStringWithIndex(0*FW, y, STR_TIMER, timerIdx+1);
+        drawStringWithIndex(INDENT_WIDTH, y, STR_TIMER, timerIdx+1);  // clear of the group frame's left side
         drawTimerMode(MODEL_SETUP_2ND_COLUMN, y, timer->mode, menuHorizontalPosition==0 ? attr : 0);
         drawTimer(MODEL_SETUP_2ND_COLUMN+5*FW-2+5*FWNUM+1, y, timer->start, RIGHT | (menuHorizontalPosition==1 ? attr : 0), menuHorizontalPosition==2 ? attr : 0);
         if (attr && editMode > 0) {
@@ -534,7 +552,7 @@ void menuModelSetup(event_t event)
         break;
 
       case ITEM_MODEL_PREFLIGHT_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_PREFLIGHT);
+        uiSectionHeader(y, STR_PREFLIGHT);
         break;
 #if !defined(PCBI6X)
       case ITEM_MODEL_CHECKLIST_DISPLAY:
@@ -760,7 +778,7 @@ void menuModelSetup(event_t event)
 
 #if defined(PCBTARANIS) || defined(PCBI6X)
       case ITEM_MODEL_INTERNAL_MODULE_LABEL:
-        lcdDrawTextAlignedLeft(y, TR_INTERNALRF);
+        uiSectionHeader(y, TR_INTERNALRF);
         break;
 #endif
 #if defined(PCBTARANIS) 
@@ -827,7 +845,7 @@ void menuModelSetup(event_t event)
 #endif
 
       case ITEM_MODEL_EXTERNAL_MODULE_LABEL:
-        lcdDrawTextAlignedLeft(y, TR_EXTERNALRF);
+        uiSectionHeader(y, TR_EXTERNALRF);
         break;
 
       case ITEM_MODEL_EXTERNAL_MODULE_MODE:
@@ -970,7 +988,7 @@ void menuModelSetup(event_t event)
 
 #if defined(PCBTARANIS) || defined(SBUS_TRAINER) || defined(PCBI6X)
       case ITEM_MODEL_TRAINER_LABEL:
-        lcdDrawTextAlignedLeft(y, STR_TRAINER);
+        uiSectionHeader(y, STR_TRAINER);
         break;
 
       case ITEM_MODEL_TRAINER_MODE:

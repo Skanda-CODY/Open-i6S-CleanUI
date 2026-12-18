@@ -152,6 +152,9 @@ void check_submenu_simple(event_t event, uint8_t maxrow);
 void title(const char * s);
 #define TITLE(str) title(str)
 
+// OpenI6S skin: dark section band with light text (group label rows)
+void uiSectionHeader(coord_t y, const char * s);
+
   #define MENU_TAB(...) const uint8_t mstate_tab[] = __VA_ARGS__
 
 #if defined(PCBX7)
