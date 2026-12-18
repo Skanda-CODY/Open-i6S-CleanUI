@@ -183,11 +183,28 @@ void menuRadioSetup(event_t event)
 
   uint8_t sub = menuVerticalPosition - HEADER_LINE;
 
+  // OpenI6S row cards: one bordered row per option (text at y, top border
+  // y-2, bottom border y+8 => 1-px padding inside; row pitch 12 px with a
+  // 1-px gap between rows).  Keep the selected row fully visible.
+  {
+    auto rowVisible = [&](uint8_t off) -> bool {
+      coord_t yy = 9;
+      for (uint32_t i = 0; i < NUM_BODY_LINES; ++i) {
+        uint8_t rk = i + off;
+        if (rk == sub && yy + 6 <= LCD_H - 1) return true;
+        yy += 12;
+      }
+      return false;
+    };
+    while (menuVerticalOffset > 0 && !rowVisible(menuVerticalOffset)) menuVerticalOffset--;
+    while (menuVerticalOffset < sub && !rowVisible(menuVerticalOffset)) menuVerticalOffset++;
+  }
   for (uint32_t i=0; i<LCD_LINES-1; i++) {
-    coord_t y = MENU_HEADER_HEIGHT + 1 + i*FH;
+    coord_t y = 9 + i*12;
     uint8_t k = i + menuVerticalOffset;
     uint8_t blink = ((s_editMode>0) ? BLINK|INVERS : INVERS);
     uint8_t attr = (sub == k ? blink : 0);
+    if (y + 6 > LCD_H - 1) break;
 
     switch (k) {
 #if defined(RTCLOCK)
@@ -600,11 +617,14 @@ void menuRadioSetup(event_t event)
         break;
     }
 
-    // OpenI6S list skin: dotted separator under every option row and the
-    // selected option row filled (inverted) as a highlight bar.
+    // OpenI6S row card: outlined box around the option row (section label
+    // rows keep their full-width band), selected row filled.
     if (mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
-      if (attr) uiRowFillSelected(y);
-      uiRowSeparator(y);
+      if (attr) {
+        for (coord_t r = -1; r < FH; ++r)
+          lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
+      }
+      lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE);   // top/bottom borders
     }
   }
 }
