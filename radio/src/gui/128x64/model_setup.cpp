@@ -282,10 +282,18 @@ void onBindMenu(const char * result)
 // ---------------------------------------------------------------------------
 #define MS_IS_TIMER_ROW(k) ((k) >= ITEM_MODEL_TIMER1 && (k) <= ITEM_MODEL_TIMER3_COUNTDOWN_BEEP)
 
+// Vertical distance (px) from the top of row k's text to the next row's text.
+//   within a timer card (Timer N, Name, Persist., Minute -> Countdown):
+//       FH = 8 px  (the card holds all 5 rows, see the card frame below)
+//   after any card (last timer row, or every ordinary option row):
+//       12 px = top border(1) + pad(1) + glyphs(7) + pad(1) + border(1) +
+//       gap(1) + top border(1) + pad(1) ... = next text row at y+12.
+// Used both by the drawing loop (rowY += step) and by
+// modelSetupSelectedY() when checking that the selected row is on screen.
 static coord_t modelSetupRowStep(uint8_t k)
 {
   if (MS_IS_TIMER_ROW(k)) {
-    const uint8_t inTimer = (k - ITEM_MODEL_TIMER1) % 5;
+    const uint8_t inTimer = (k - ITEM_MODEL_TIMER1) % 5;   // 0..4 inside the timer
     if (inTimer < 4) {
       return FH;   // next field of the same timer card
     }
@@ -1490,14 +1498,24 @@ void menuModelSetup(event_t event)
     // OpenI6S row cards: every ordinary option row is a full 4-sided
     // rectangle with the selected row filled inside (timer rows draw their
     // own group card above).
+    //   mstate_tab[k + HEADER_LINE]: row type, LABEL() = (uint8_t)-1 means a
+    //   non-selectable section label row (those are dark bands already
+    //   drawn by uiSectionHeader()).
     if (!MS_IS_TIMER_ROW(k) && mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
       if (attr) {
+        // selected row: XOR-paint the inside of the frame - x 1..126
+        // (width LCD_W-2), rows y-1..y+7 (r = -1..FH-1) -> dark bar, the
+        // plain text becomes light (INVERS text flips back to dark-on-light)
         for (coord_t r = -1; r < FH; ++r)
           lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
       }
+      // 4-sided frame: x=0..127, top border at y-2, bottom border at y+8
+      // (height FH+3 = 11 rows: y-2..y+8), sides at x=0 and x=127.
+      // FORCE = set ink pixels, ROUND = keep the 4 corner pixels (without it
+      // lcdDrawRect insets the horizontal lines by 1 px).
       lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE | ROUND);
     }
-    rowY += modelSetupRowStep(k);
+    rowY += modelSetupRowStep(k);   // next row's text y (8 px / 12 px), see above
   }
 
 #if defined(AFHDS2A)

@@ -183,12 +183,31 @@ void menuRadioSetup(event_t event)
 
   uint8_t sub = menuVerticalPosition - HEADER_LINE;
 
-  // OpenI6S row cards: one bordered row per option (text at y, top border
-  // y-2, bottom border y+8 => 1-px padding inside; row pitch 12 px with a
-  // 1-px gap between rows).  Keep the selected row fully visible.
+  // -------------------------------------------------------------------------
+  // OpenI6S row cards (stock FlySky-style table of rows).
+  // Every option row is its own bordered rectangle.  Vertical layout in px:
+  //    y-2 : top border line
+  //    y-1 : 1-px padding inside the card
+  //    y   : first text row pixel (7-px glyphs: y..y+6)
+  //    y+7 : 1-px padding inside the card
+  //    y+8 : bottom border line
+  //    y+9 : 1-px gap between two cards
+  //    y+10: top border of the next card  -> next text row at y+12
+  // So the row pitch is 12 px (FH + 4): with the header at y 0..7 and the
+  // first text row at y=9 the rows are at 9, 21, 33, 45, 57 -> 5 rows fit
+  // on the 64-px screen (the 6th, y=69, would end below the screen).
+  // Side border columns are x=0 and x=127; the fill of the selected row is
+  // x 1..126, rows y-1..y+7 (inside the frame).  Labels are drawn at x=2
+  // (lcdDrawText(2, y, ...)) so no text touches the side lines.
+  //
+  // The navigation code (check() in navigation_9x.cpp) still scrolls with
+  // the old assumption of 7 x 8-px rows (menuVerticalOffset), so after it has
+  // run we re-check that the selected row `sub` is fully visible (glyphs end
+  // at yy+6 <= 63) at row y = 9 + i*12 and move menuVerticalOffset until it is.
+  // -------------------------------------------------------------------------
   {
     auto rowVisible = [&](uint8_t off) -> bool {
-      coord_t yy = 9;
+      coord_t yy = 9;   // y of the first visible row
       for (uint32_t i = 0; i < NUM_BODY_LINES; ++i) {
         uint8_t rk = i + off;
         if (rk == sub && yy + 6 <= LCD_H - 1) return true;
@@ -199,12 +218,14 @@ void menuRadioSetup(event_t event)
     while (menuVerticalOffset > 0 && !rowVisible(menuVerticalOffset)) menuVerticalOffset--;
     while (menuVerticalOffset < sub && !rowVisible(menuVerticalOffset)) menuVerticalOffset++;
   }
+  // i = visible slot 0..6 (7 slots exist); y = 9 + i*12 -> slots 0..4 are
+  // on screen (y=57 is the last: 57+6=63), slot 5 (y=69) breaks the loop.
   for (uint32_t i=0; i<LCD_LINES-1; i++) {
     coord_t y = 9 + i*12;
-    uint8_t k = i + menuVerticalOffset;
+    uint8_t k = i + menuVerticalOffset;   // absolute row index in the menu
     uint8_t blink = ((s_editMode>0) ? BLINK|INVERS : INVERS);
-    uint8_t attr = (sub == k ? blink : 0);
-    if (y + 6 > LCD_H - 1) break;
+    uint8_t attr = (sub == k ? blink : 0);  // this row is the selected one
+    if (y + 6 > LCD_H - 1) break;         // row would be cut by the screen bottom
 
     switch (k) {
 #if defined(RTCLOCK)
@@ -619,12 +640,22 @@ void menuRadioSetup(event_t event)
 
     // OpenI6S row card: outlined box around the option row (section label
     // rows keep their full-width band), selected row filled.
+    // mstate_tab[] holds the row type per item: LABEL() = (uint8_t)-1 means
+    // a non-selectable section label -> no card around it.
     if (mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
       if (attr) {
+        // fill the inside of the card: x = 1..126 (width LCD_W-2, the left
+        // and right border columns stay untouched), rows y-1..y+7
+        // (r from -1 to FH-1 = 8..15 rows) -> with att=0 the line XOR-paints,
+        // i.e. flips the row to dark background with light text.
         for (coord_t r = -1; r < FH; ++r)
           lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
       }
-      // full 4-sided frame (ROUND bit keeps the corners: no corner clipping)
+      // full 4-sided frame drawn AFTER the fill so the border stays crisp:
+      //   x=0, width LCD_W=128, top row y-2, height FH+3=11 -> rows y-2..y+8
+      //   (top border y-2, bottom border y+8, sides at x=0 and x=127).
+      // ROUND bit: lcdDrawRect normally skips the corner pixels
+      // (x+=1, w-=2) unless ROUND is present; FORCE = set pixels (ink).
       lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE | ROUND);
     }
   }

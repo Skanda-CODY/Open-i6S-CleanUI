@@ -42,11 +42,19 @@ void drawCheckBox(coord_t x, coord_t y, uint8_t value, LcdFlags attr)
     lcdDrawSquare(x, y, 7);
 }
 
+// drawScreenIndex(): the "1/10" page indicator in the top-right corner of the
+// header bar.
+//   index = 0-based page number (printed as index+1)
+//   count = total number of pages
+//   attr  = legacy attribute, unused here: the indicator is always drawn
+//           with INVERS (light glyphs on the dark title bar) so it stays
+//           readable there.
+//   ty    = 0: text row, same row as the title (bar is 8 px tall: rows 0..7)
 void drawScreenIndex(uint8_t index, uint8_t count, uint8_t attr)
 {
   // draws in the dark header bar: always light text (INVERS) there
   const coord_t ty = 0;
-  lcdDrawNumber(LCD_W, ty, count, RIGHT | INVERS);
+  lcdDrawNumber(LCD_W, ty, count, RIGHT | INVERS);   // right-aligned at x=128 (clipped at 127)
   coord_t x = 1+LCD_W-FW*(count>9 ? 3 : 2);
   lcdDrawChar(x, ty, '/', INVERS);
   lcdDrawNumber(x, ty, index+1, RIGHT | INVERS);
@@ -80,11 +88,22 @@ void drawGauge(coord_t x, coord_t y, coord_t w, coord_t h, int32_t val, int32_t 
 // OpenI6S skin: full-width dark header bar with a light back-arrow on the
 // left and the (centred) title in light text - same language as the stock
 // FlySky screens (dark title strip, boxed content below).
+// title(): the dark header bar drawn at the top of every menu page.
+//   s = title text (e.g. STR_MENUSETUP -> "SETUP"), centred horizontally.
+// Geometry (pixels; the screen is 128 x 64, origin = top-left):
+//   bar  : x 0..127, y 0..7 (FH = 8 rows) filled dark.  Keep it 8 rows:
+//          with a 9-row bar the text would be at y=1..7 and the top border
+//          of the first option row (at y-2 = 7) would overwrite the bottom
+//          glyph row -> the title gets clipped.
+//   arrow: light left-pointing triangle, x = 3..6, y = 1..7.
+//          dp = -3..3 = row offset from centre row 4; len = 3-|dp| = number
+//          of pixels to the right of the triangle's left edge (x=3).
+//   text : drawn INVERS (= light glyph, dark background) at centred x.
 void title(const char * s)
 {
   // 8-px dark bar; the glyphs sit at y=0..6 so the first option row's top
   // border (drawn at row 7) does not cut into the title glyphs.
-  lcdDrawFilledRect(0, 0, LCD_W, FH, SOLID, FORCE);
+  lcdDrawFilledRect(0, 0, LCD_W, FH, SOLID, FORCE);   // FORCE = set pixels (ink)
   // small left-pointing back arrow (vertically centred in the bar)
   for (coord_t dp = -3; dp <= 3; dp++) {
     coord_t len = 3 - (dp < 0 ? -dp : dp);
@@ -95,8 +114,18 @@ void title(const char * s)
   lcdDrawText((LCD_W - (coord_t)w) / 2, 0, s, INVERS);
 }
 
-// OpenI6S skin: a section heading (group label row) shown as a slim dark
-// band with light text, matching the title bar's look.
+// uiSectionHeader(): a group-label row (e.g. "Preflight Checks", "Internal RF")
+// drawn as a slim dark band with light text, matching the title bar.
+//   y = top of the 7-px text row (row y of the normal loop: 9 + i*8 or 9+12*i)
+// The band is FH+1 = 9 rows tall, from y-1 to y+7:
+//   row y-1    : top padding  (spare bottom pixel row of the line above)
+//   rows y..y+6: the 7-px glyphs
+//   row y+7    : bottom padding
+// => 1-px margin above and below the text inside the band.
+// x=2 leaves a 2-px left margin; INVERS on the filled band keeps the
+// background dark and erases the glyph pixels (light) -> light-on-dark text.
+// Replace a caller's lcdDrawTextAlignedLeft(y, LABEL) with
+// uiSectionHeader(y, LABEL) to restyle another label row the same way.
 void uiSectionHeader(coord_t y, const char * s)
 {
   // The band starts one pixel above the text row and is FH+1 pixels tall,
@@ -106,15 +135,24 @@ void uiSectionHeader(coord_t y, const char * s)
   lcdDrawText(2, y, s, INVERS);
 }
 
-// OpenI6S list rows: thin dotted separator under an option row.
+// uiRowSeparator(): a solid horizontal separator line under an option row.
+//   y + FH - 1 = y+7 = spare bottom pixel row of an 8-px text row.
+// (Only pages still on the compact 8-px row pitch need this; the card layout
+//  draws its own bottom border.)
 void uiRowSeparator(coord_t y)
 {
-  lcdDrawSolidHorizontalLine(0, y + FH - 1, LCD_W);
+  lcdDrawSolidHorizontalLine(0, y + FH - 1, LCD_W);   // att defaults to 0 = XOR paint
 }
 
-// OpenI6S list rows: invert the whole selected option row (dark bar with
-// light label).  Drawn after the row itself, so also the plain labels -
-// which OpenTX does not draw with the INVERS attr - turn light on the bar.
+// uiRowFillSelected(): invert (XOR) the whole selected option row into a
+// dark highlight bar with light text.
+//   y = top of the text row; rows y..y+6 (FH-1 = 7 glyph rows) are inverted.
+// Call AFTER the row content is drawn: plain labels (drawn without the
+// INVERS attribute) then become light-on-dark; text drawn with
+// attr=INVERS flips back to dark-on-light (reads as a white value box).
+// This is the 8-px compact style (see radio_setup).  The row-card layout
+// fills only its inside (x 1..126, rows y-1..y+7) and also fills rows y-1
+// and y+7, see the card code in radio_setup.cpp / model_setup.cpp.
 void uiRowFillSelected(coord_t y)
 {
   for (coord_t r = 0; r < FH - 1; ++r)
@@ -124,7 +162,10 @@ void uiRowFillSelected(coord_t y)
 choice_t editChoice(coord_t x, coord_t y, const char * label, const char *values, choice_t value, choice_t min, choice_t max, LcdFlags attr, event_t event, coord_t lblX, IsValueAvailable isValueAvailable)
 {
   if (label) {
-    // OpenI6S skin: default labels are inset 2 px from the row card border
+    // OpenI6S skin: default labels are inset 2 px from the row card border.
+    // lblX == 0 (editChoice / editCheckBox / ON_OFF_MENU_ITEM default) ->
+    // draw at x=2; an explicit lblX (e.g. INDENT_WIDTH=3 for indented rows)
+    // is used unchanged.
     lcdDrawText(lblX ? lblX : 2, y, label);
   }
   if (values) lcdDrawTextAtIndex(x, y, values, value-min, attr);
