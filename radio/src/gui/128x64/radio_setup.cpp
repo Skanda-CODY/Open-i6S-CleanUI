@@ -209,7 +209,7 @@ void menuRadioSetup(event_t event)
     switch (k) {
 #if defined(RTCLOCK)
       case ITEM_SETUP_DATE:
-        lcdDrawTextAlignedLeft(y, STR_DATE);
+        lcdDrawText(2, y, STR_DATE);
         for (uint32_t j=0; j<3; j++) {
           uint8_t rowattr = (menuHorizontalPosition==j ? attr : 0);
           switch (j) {
@@ -241,7 +241,7 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_SETUP_TIME:
-        lcdDrawTextAlignedLeft(y, STR_TIME);
+        lcdDrawText(2, y, STR_TIME);
         for (uint32_t j=0; j<3; j++) {
           uint8_t rowattr = (menuHorizontalPosition==j ? attr : 0);
           switch (j) {
@@ -481,13 +481,13 @@ void menuRadioSetup(event_t event)
         break;
 #if defined(PWM_BACKLIGHT)
       case ITEM_SETUP_BACKLIGHT_BRIGHTNESS_OFF:
-        lcdDrawTextAlignedLeft(y, STR_BLOFFBRIGHTNESS);
+        lcdDrawText(2, y, STR_BLOFFBRIGHTNESS);
         lcdDrawNumber(RADIO_SETUP_2ND_COLUMN, y, g_eeGeneral.blOffBright, attr|LEFT);
         if (attr) CHECK_INCDEC_GENVAR(event, g_eeGeneral.blOffBright, 0, 15);
         break;
 
       case ITEM_SETUP_BACKLIGHT_BRIGHTNESS_ON:
-        lcdDrawTextAlignedLeft(y, STR_BLONBRIGHTNESS);
+        lcdDrawText(2, y, STR_BLONBRIGHTNESS);
         lcdDrawNumber(RADIO_SETUP_2ND_COLUMN, y, 15-g_eeGeneral.blOnBright, attr|LEFT);
         if (attr) g_eeGeneral.blOnBright = 15 - checkIncDecGen(event, 15-g_eeGeneral.blOnBright, 0, 15);
         break;
@@ -496,7 +496,7 @@ void menuRadioSetup(event_t event)
 #if defined(SPLASH)
       case ITEM_SETUP_DISABLE_SPLASH:
       {
-        lcdDrawTextAlignedLeft(y, STR_SPLASHSCREEN);
+        lcdDrawText(2, y, STR_SPLASHSCREEN);
         if (SPLASH_NEEDED()) {
           lcdDrawNumber(RADIO_SETUP_2ND_COLUMN, y, SPLASH_TIMEOUT/100, attr|LEFT);
           lcdDrawChar(lcdLastRightPos, y, 's');
@@ -518,7 +518,7 @@ void menuRadioSetup(event_t event)
 #if defined(TELEMETRY_FRSKY) && defined(GPS)
 #if defined(RTCLOCK)
       case ITEM_SETUP_TIMEZONE:
-        lcdDrawTextAlignedLeft(y, STR_TIMEZONE);
+        lcdDrawText(2, y, STR_TIMEZONE);
         lcdDrawNumber(RADIO_SETUP_2ND_COLUMN, y, g_eeGeneral.timezone, attr|LEFT);
         if (attr) CHECK_INCDEC_GENVAR(event, g_eeGeneral.timezone, -12, 12);
         break;
@@ -540,7 +540,7 @@ void menuRadioSetup(event_t event)
 
 #if defined(VOICE)
       case ITEM_SETUP_LANGUAGE:
-        lcdDrawTextAlignedLeft(y, STR_VOICELANG);
+        lcdDrawText(2, y, STR_VOICELANG);
         lcdDrawText(RADIO_SETUP_2ND_COLUMN, y, currentLanguagePack->name, attr);
         if (attr) {
           currentLanguagePackIdx = checkIncDec(event, currentLanguagePackIdx, 0, DIM(languagePacks)-2, EE_GENERAL);
@@ -574,7 +574,7 @@ void menuRadioSetup(event_t event)
 
 
       case ITEM_SETUP_SWITCHES_DELAY:
-        lcdDrawTextAlignedLeft(y, STR_SWITCHES_DELAY);
+        lcdDrawText(2, y, STR_SWITCHES_DELAY);
         lcdDrawNumber(LCD_W-14, y, 10*SWITCHES_DELAY(), attr|RIGHT);
         lcdDrawText(lcdLastRightPos, y, STR_MS, attr);
         if (attr) CHECK_INCDEC_GENVAR(event, g_eeGeneral.switchesDelay, -15, 100-15);
@@ -585,7 +585,7 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_SETUP_RX_CHANNEL_ORD:
-        lcdDrawTextAlignedLeft(y, STR_RXCHANNELORD); // RAET->AETR
+        lcdDrawText(2, y, STR_RXCHANNELORD); // RAET->AETR
         for (uint32_t i=1; i<=4; i++) {
           putsChnLetter(LCD_W - 2 - 5*FW + i*FW, y, channelOrder(i), attr);
         }
@@ -593,7 +593,7 @@ void menuRadioSetup(event_t event)
         break;
 
       case ITEM_SETUP_STICK_MODE_LABELS:
-        lcdDrawTextAlignedLeft(y, STR_MODE);
+        lcdDrawText(2, y, STR_MODE);
         for (uint32_t i=0; i<4; i++) {
           lcdDraw1bitBitmap(5*FW+i*(4*FW+2), y, sticks, i, 0);
         }
@@ -624,7 +624,8 @@ void menuRadioSetup(event_t event)
         for (coord_t r = -1; r < FH; ++r)
           lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
       }
-      lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE);   // top/bottom borders
+      // full 4-sided frame (ROUND bit keeps the corners: no corner clipping)
+      lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE | ROUND);
     }
   }
 }
