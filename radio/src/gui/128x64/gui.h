@@ -154,6 +154,8 @@ void title(const char * s);
 
 // OpenI6S skin: dark section band with light text (group label rows)
 void uiSectionHeader(coord_t y, const char * s);
+void uiRowSeparator(coord_t y);
+void uiRowFillSelected(coord_t y);
 
   #define MENU_TAB(...) const uint8_t mstate_tab[] = __VA_ARGS__
 

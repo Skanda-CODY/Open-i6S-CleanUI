@@ -107,6 +107,21 @@ void uiSectionHeader(coord_t y, const char * s)
   lcdDrawText(2, y, s, INVERS);
 }
 
+// OpenI6S list rows: thin dotted separator under an option row.
+void uiRowSeparator(coord_t y)
+{
+  lcdDrawSolidHorizontalLine(0, y + FH - 1, LCD_W);
+}
+
+// OpenI6S list rows: invert the whole selected option row (dark bar with
+// light label).  Drawn after the row itself, so also the plain labels -
+// which OpenTX does not draw with the INVERS attr - turn light on the bar.
+void uiRowFillSelected(coord_t y)
+{
+  for (coord_t r = 0; r < FH - 1; ++r)
+    lcdDrawSolidHorizontalLine(0, y + r, LCD_W);   // XOR paint over the row
+}
+
 choice_t editChoice(coord_t x, coord_t y, const char * label, const char *values, choice_t value, choice_t min, choice_t max, LcdFlags attr, event_t event, coord_t lblX, IsValueAvailable isValueAvailable)
 {
   if (label) {

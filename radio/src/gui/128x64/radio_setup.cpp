@@ -599,5 +599,12 @@ void menuRadioSetup(event_t event)
         }
         break;
     }
+
+    // OpenI6S list skin: dotted separator under every option row and the
+    // selected option row filled (inverted) as a highlight bar.
+    if (mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
+      if (attr) uiRowFillSelected(y);
+      uiRowSeparator(y);
+    }
   }
 }

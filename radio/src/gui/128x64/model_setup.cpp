@@ -1491,6 +1491,12 @@ void menuModelSetup(event_t event)
       }
 #endif
     }
+    // OpenI6S list skin: dotted separator + filled selected row for the
+    // ordinary option rows (timer cards have their own outline).
+    if (!MS_IS_TIMER_ROW(k) && mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
+      if (attr) uiRowFillSelected(y);
+      uiRowSeparator(y);
+    }
     rowY += modelSetupRowStep(k);
   }
 
