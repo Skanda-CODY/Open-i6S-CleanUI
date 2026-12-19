@@ -87,6 +87,69 @@ void onCurveOneMenu(const char * result)
   }
 }
 
+// OpenI6S skin: bordered curve graph for the curve-edit page, right half of
+// the screen (same geometry as the CURVES list / INPUTS expo graph):
+//   outer box x 64..126, y 9..63 (63 x 55, 1-px border FORCE|ROUND)
+//   interior  x 65..125, y 10..62; centre (95, 36); half width 30
+//   dotted centre crosshair (0xee, FORCE = ink); curve line FORCE;
+//   3x3 point markers from getPoint() remapped from the old full-screen
+//   graph coordinates into the box.
+#define CURVEB_GL 65
+#define CURVEB_GR 125
+#define CURVEB_GT 10
+#define CURVEB_GB 62
+
+static void curveBoxXY(const point_t &point, coord_t &bx, coord_t &by)
+{
+  const coord_t gcx = (CURVEB_GL + CURVEB_GR) / 2;      // 95
+  const coord_t gcy = (CURVEB_GT + CURVEB_GB) / 2;      // 36
+  bx = CURVEB_GL + (coord_t)((int32_t)(point.x - (CURVE_CENTER_X - 1 - CURVE_SIDE_WIDTH)) * (CURVEB_GR - CURVEB_GL) / (2 * CURVE_SIDE_WIDTH));
+  by = gcy - (coord_t)((int32_t)(CURVE_CENTER_Y - point.y) * (CURVEB_GB - CURVEB_GT) / (2 * (CURVE_SIDE_WIDTH - 1)));
+  if (bx < CURVEB_GL) bx = CURVEB_GL;
+  if (bx > CURVEB_GR) bx = CURVEB_GR;
+  if (by < CURVEB_GT) by = CURVEB_GT;
+  if (by > CURVEB_GB) by = CURVEB_GB;
+}
+
+static void drawCurveEditBox(CurveData &crv)
+{
+  const coord_t gcx = (CURVEB_GL + CURVEB_GR) / 2;      // 95
+  const coord_t gcy = (CURVEB_GT + CURVEB_GB) / 2;      // 36
+  const coord_t ghw = (CURVEB_GR - CURVEB_GL) / 2;      // 30
+
+  lcdDrawRect(64, 9, 126 - 64 + 1, 63 - 9 + 1, SOLID, FORCE | ROUND);
+  lcdDrawVerticalLine(gcx, CURVEB_GT, CURVEB_GB - CURVEB_GT + 1, 0xee, FORCE);
+  lcdDrawHorizontalLine(CURVEB_GL, gcy, CURVEB_GR - CURVEB_GL + 1, 0xee, FORCE);
+
+  // curve line
+  coord_t prev_yv = (coord_t)-1;
+  for (coord_t xv = -ghw; xv <= ghw; xv++) {
+    int v = applyCurrentCurve(xv * (RESX / ghw));
+    coord_t yv = CURVEB_GB - (coord_t)(((uint32_t)(uint16_t)(RESX + v) * (CURVEB_GB - CURVEB_GT)) / (2 * RESX));
+    if (yv < CURVEB_GT) yv = CURVEB_GT;
+    if (yv > CURVEB_GB) yv = CURVEB_GB;
+    if (prev_yv != (coord_t)-1) {
+      coord_t y0 = (yv < prev_yv) ? yv : prev_yv;
+      coord_t y1 = (yv < prev_yv) ? prev_yv : yv;
+      lcdDrawSolidVerticalLine(gcx + xv, y0, y1 - y0 + 1, FORCE);
+    }
+    prev_yv = yv;
+  }
+
+  // 3x3 point markers
+  for (uint8_t i = 0; i < 5 + crv.points; i++) {
+    point_t point = getPoint(i);
+    if (point.x == 0) break;
+    coord_t bx, by;
+    curveBoxXY(point, bx, by);
+    if (bx < CURVEB_GL + 1) bx = CURVEB_GL + 1;
+    if (bx > CURVEB_GR - 1) bx = CURVEB_GR - 1;
+    if (by < CURVEB_GT + 1) by = CURVEB_GT + 1;
+    if (by > CURVEB_GB - 1) by = CURVEB_GB - 1;
+    lcdDrawFilledRect(bx - 1, by - 1, 3, 3, SOLID, FORCE);
+  }
+}
+
 void menuModelCurveOne(event_t event)
 {
   CurveData & crv = g_model.curves[s_currIdxSubMenu];
@@ -171,7 +234,8 @@ void menuModelCurveOne(event_t event)
 #endif
   }
 
-  drawCurve(0);
+  // OpenI6S skin: boxed graph instead of the full-screen drawCurve(0)
+  drawCurveEditBox(crv);
 
   attr = (s_editMode > 0 ? INVERS|BLINK : INVERS);
   for (uint8_t i=0; i<5+crv.points; i++) {
@@ -202,9 +266,11 @@ void menuModelCurveOne(event_t event)
       lcdDrawText(7, 5*FH, "y=");
       lcdDrawNumber(7+2*FW+1, 5*FH, points[i], LEFT|(selectionMode==2?attr:0));
       
-      // Selection square
-      lcdDrawFilledRect(point.x-1, point.y-2, 5, 5, SOLID, FORCE);
-      lcdDrawFilledRect(point.x, point.y-1, 3, 3, SOLID);
+      // Selection square (remapped into the right-half graph box)
+      coord_t bx, by;
+      curveBoxXY(point, bx, by);
+      lcdDrawFilledRect(bx - 2, by - 2, 5, 5, SOLID, FORCE);
+      lcdDrawFilledRect(bx - 1, by - 1, 3, 3, SOLID);   // XOR -> leaves a ring (as original)
       
       if (s_editMode > 0) {
         if (selectionMode == 1)
