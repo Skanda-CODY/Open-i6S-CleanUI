@@ -171,24 +171,66 @@ void menuModelExpoOne(event_t event)
     y += FH;
   }
 
-  drawFunction(expoFn);
+  // ---------------------------------------------------------------------
+  // OpenI6S skin: compact bordered curve graph for the INPUTS (expo edit)
+  // page.  The stock code drew drawFunction() across the whole right half of
+  // the screen - from row 0 to row 63 - which overlapped the title bar and
+  // the row cards.  Now the graph lives in its own 1-px framed box on the
+  // right, below the title bar (rows 10..44) and above the Curve band row:
+  //   outer box : x 64..126, y 10..44   (1-px border, drawn with FORCE|ROUND)
+  //   inner area: x 65..125, y 11..43   (61 x 33 px)
+  //   centre    : cx=95, cy=27          (dotted crosshair axes)
+  //   curve     : xv -30..+30 -> input -RESX..RESX; y mapped onto t..b
+  //   marker    : small cross at the current input value / expo output
+  // ---------------------------------------------------------------------
+  {
+    const coord_t gx0 = 64, gx1 = 126;
+    const coord_t gy0 = 10, gy1 = 44;
+    const coord_t gl = gx0 + 1, gr = gx1 - 1;          // 65..125
+    const coord_t gt = gy0 + 1, gb = gy1 - 1;          // 11..43
+    const coord_t gcx = (gl + gr) / 2;                 // 95
+    const coord_t gcy = (gt + gb) / 2;                 // 27
+    const coord_t ghw = (gr - gl) / 2;                 // 30
+    const coord_t ghh = (gb - gt) / 2;                 // 16
 
-  int x512 = getValue(ed->srcRaw);
-  if (ed->srcRaw >= MIXSRC_FIRST_TELEM) {
-    drawSensorCustomValue(LCD_W-FW, 6*FH, (ed->srcRaw - MIXSRC_FIRST_TELEM) / 3, x512, 0);
-    if (ed->scale > 0) x512 = (x512 * 1024) / convertTelemValue(ed->srcRaw - MIXSRC_FIRST_TELEM + 1, ed->scale);
+    // 1-px border (FORCE = ink, ROUND = keep the 4 corners)
+    lcdDrawRect(gx0, gy0, gx1 - gx0 + 1, gy1 - gy0 + 1, SOLID, FORCE | ROUND);
+    // centre axes, same dotted pattern (0xee) as the original crosshair
+    lcdDrawVerticalLine(gcx, gt, gb - gt + 1, 0xee);
+    lcdDrawHorizontalLine(gl, gcy, gr - gl + 1, 0xee);
+
+    // curve: for every graph column compute the expo output y
+    coord_t prev_yv = (coord_t)-1;
+    for (coord_t xv = -ghw; xv <= ghw; xv++) {
+      int v = expoFn(xv * (RESX / ghw));               // output for this input
+      coord_t yv = gb - (coord_t)(((uint32_t)(uint16_t)(RESX + v) * (gb - gt)) / (2 * RESX));
+      if (yv < gt) yv = gt;
+      if (yv > gb) yv = gb;
+      if (prev_yv != (coord_t)-1) {
+        if (prev_yv != yv) {
+          coord_t y0 = (yv < prev_yv) ? yv : prev_yv;
+          coord_t y1 = (yv < prev_yv) ? prev_yv : yv;
+          lcdDrawSolidVerticalLine(gcx + xv, y0, y1 - y0 + 1);
+        }
+      }
+      prev_yv = yv;
+    }
+
+    // marker at the current input value / expo output (small cross)
+    int x512 = getValue(ed->srcRaw);
+    if (ed->srcRaw >= MIXSRC_FIRST_TELEM) {
+      if (ed->scale > 0) x512 = (x512 * 1024) / convertTelemValue(ed->srcRaw - MIXSRC_FIRST_TELEM + 1, ed->scale);
+    }
+    x512 = limit(-1024, x512, 1024);
+    int y512 = expoFn(x512);
+    y512 = limit(-1024, y512, 1024);
+    coord_t px = gcx + (coord_t)(x512 / (1024 / ghw));
+    coord_t py = gb - (coord_t)(((uint32_t)(uint16_t)(RESX + y512) * (gb - gt)) / (2 * RESX));
+    if (px < gl) px = gl;
+    if (px > gr) px = gr;
+    if (py < gt) py = gt;
+    if (py > gb) py = gb;
+    lcdDrawSolidVerticalLine(px, py - 2, 5);
+    lcdDrawSolidHorizontalLine(px - 2, py, 5);
   }
-  else {
-    lcdDrawNumber(LCD_W-FW, 6*FH, calcRESXto1000(x512), RIGHT | PREC1);
-  }
-  x512 = limit(-1024, x512, 1024);
-  int y512 = expoFn(x512);
-  y512 = limit(-1024, y512, 1024);
-  lcdDrawNumber(CURVE_CENTER_X-FWNUM, 1*FH, calcRESXto1000(y512), RIGHT | PREC1);
-
-  x512 = CURVE_CENTER_X+x512/(RESX/CURVE_SIDE_WIDTH);
-  y512 = (LCD_H-1) - ((y512+RESX)/2) * (LCD_H-1) / RESX;
-
-  lcdDrawSolidVerticalLine(x512, y512-3, 3*2+1);
-  lcdDrawSolidHorizontalLine(x512-3, y512, 3*2+1);
 }
