@@ -54,14 +54,18 @@ void putsEdgeDelayParam(coord_t x, coord_t y, LogicalSwitchData *cs, uint8_t lat
 
 void menuModelLogicalSwitchOne(event_t event)
 {
-  TITLE(STR_MENULOGICALSWITCH);
+  // OpenI6S skin: custom dark header - this page shows the switch name (L01)
+  // on the right of the title bar, which overlapped the centred title.
+  // Dark bar + light title on the left, light switch name on the right.
+  lcdDrawFilledRect(0, 0, LCD_W, FH, SOLID, FORCE);
+  lcdDrawText(2, 0, STR_MENULOGICALSWITCH, INVERS);
 
   LogicalSwitchData * cs = lswAddress(s_currIdx);
 
   uint8_t sw = SWSRC_SW1+s_currIdx;
   uint8_t cstate = lswFamily(cs->func);
 
-  drawSwitch(14*FW, 0, sw, (getSwitch(sw) ? BOLD : 0));
+  drawSwitch(LCD_W - 3*FW - 1, 0, sw, INVERS | (getSwitch(sw) ? BOLD : 0));
 
   SUBMENU_NOTITLE(LS_FIELD_COUNT, { 0, 0, uint8_t(cstate == LS_FAMILY_EDGE ? 1 : 0), 0 /*, 0...*/ });
 
