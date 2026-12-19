@@ -89,12 +89,18 @@ int32_t minMaxDisplay(int32_t val)
 
 void menuModelLimitsOne(event_t event)
 {
-  TITLE(STR_MENULIMITS);
+  // OpenI6S skin: this page's header carries extra info (channel + live
+  // value) besides the title, so draw the dark bar manually: light title on
+  // the left, channel and microsecond value on the right - all INVERS (light
+  // glyphs on the dark bar).  (title() centres the title and wipes the bar,
+  // which overlapped the channel text drawn at x=11*FW on row 0.)
+  lcdDrawFilledRect(0, 0, LCD_W, FH, SOLID, FORCE);
+  lcdDrawText(2, 0, STR_MENULIMITS, INVERS);
   LimitData * ld = limitAddress(s_currIdx);
 
-  putsChn(11*FW, 0, s_currIdx+1, 0);
-  lcdDrawNumber(19*FW, 0, PPM_CH_CENTER(s_currIdx)+channelOutputs[s_currIdx]/2, RIGHT);
-  lcdDrawText(19*FW, 0, STR_US);
+  putsChn(11*FW, 0, s_currIdx+1, INVERS);
+  lcdDrawNumber(19*FW, 0, PPM_CH_CENTER(s_currIdx)+channelOutputs[s_currIdx]/2, RIGHT | INVERS);
+  lcdDrawText(19*FW, 0, STR_US, INVERS);
 
   SUBMENU_NOTITLE(ITEM_OUTPUTONE_MAXROW, { 0, 0, 0, 0, 0, 0 , 0  /*, 0...*/ });
 
