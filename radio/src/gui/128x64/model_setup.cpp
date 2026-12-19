@@ -507,7 +507,9 @@ void menuModelSetup(event_t event)
         lcdDrawSolidHorizontalLine(0, y - 2, boxRight + 1);      // top border
       }
       if (inTimer == 4) {
-        lcdDrawSolidHorizontalLine(0, y + FH, boxRight + 1);     // bottom border (after 1-px pad)
+        // FORCE: the extended side lines already painted pixels (0 and 123)
+        // of this row; att=0 would XOR them back off -> 1-px holes in the corners.
+        lcdDrawSolidHorizontalLine(0, y + FH, boxRight + 1, FORCE);  // bottom border (after 1-px pad)
       }
     }
     switch (k) {
