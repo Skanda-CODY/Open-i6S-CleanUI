@@ -111,7 +111,15 @@ void title(const char * s)
       lcdDrawPoint(3 + dx, 4 + dp, ERASE);
   }
   uint8_t w = getTextWidth(s);
-  lcdDrawText((LCD_W - (coord_t)w) / 2, 0, s, INVERS);
+  coord_t tx = (LCD_W - (coord_t)w) / 2;
+  // Long titles (LOGICAL SWITCHES, GLOBAL FUNCTIONS, SPECIAL FUNCTIONS ...)
+  // centred would reach under the page index checked/drawn at the top-right
+  // (x ~105..127 by drawScreenIndex) -> reserve the right 25 px for it and
+  // shift the title left when needed (never closer than x=2).
+  const coord_t titleRightLimit = LCD_W - 25 + 1;   // 104: keep x+w <= 103
+  if (tx + (coord_t)w > titleRightLimit - 1) tx = titleRightLimit - 1 - (coord_t)w;
+  if (tx < 2) tx = 2;
+  lcdDrawText(tx, 0, s, INVERS);
 }
 
 // uiSectionHeader(): a group-label row (e.g. "Preflight Checks", "Internal RF")
