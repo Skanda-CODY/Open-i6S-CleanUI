@@ -429,6 +429,9 @@ void menuModelSetup(event_t event)
     TRAINER_ROWS });
 #endif
 
+  // OpenI6S skin: TITLE first, then MENU_CHECK - check() draws the page
+  // index on top of the dark title bar; reverse order would wipe it.
+  TITLE(STR_MENUSETUP);
   MENU_CHECK(menuTabModel, MENU_MODEL_SETUP, HEADER_LINE + ITEM_MODEL_SETUP_MAX);
 
 #if (defined(DSM2) || defined(PXX))
@@ -439,8 +442,6 @@ void menuModelSetup(event_t event)
 #endif
   }
 #endif
-
-  TITLE(STR_MENUSETUP);
 
 #if defined(PXX)
   if (event == EVT_ENTRY) {

@@ -167,10 +167,13 @@ void uiRowFillSelected(coord_t y);
   check(event, menu, tab, DIM(tab), mstate_tab, DIM(mstate_tab)-1, (lines_count)-1)
 #endif
 
+// OpenI6S skin: draw the dark title bar BEFORE check(): check() draws the
+// page index (drawScreenIndex) on the header bar; title() fills the whole
+// bar dark, so it must come first or the index gets wiped out.
 #define MENU(title, tab, menu, lines_count, ...) \
   MENU_TAB(__VA_ARGS__); \
-  MENU_CHECK(tab, menu, lines_count); \
-  TITLE(title)
+  TITLE(title); \
+  MENU_CHECK(tab, menu, lines_count)
 
 #if defined(PCBX7)
 #define SIMPLE_MENU_NOTITLE(tab, menu, lines_count) \
@@ -205,9 +208,11 @@ void uiRowFillSelected(coord_t y);
 
 #endif
 
+// See note at MENU(): title bar first, then check_simple()/check() draws the
+// page index on top of it.
 #define SIMPLE_MENU(title, tab, menu, lines_count) \
-  SIMPLE_MENU_NOTITLE(tab, menu, lines_count); \
-  TITLE(title)
+  TITLE(title); \
+  SIMPLE_MENU_NOTITLE(tab, menu, lines_count)
 
 #define SIMPLE_SUBMENU(title, lines_count) \
   SIMPLE_SUBMENU_NOTITLE(lines_count); \
