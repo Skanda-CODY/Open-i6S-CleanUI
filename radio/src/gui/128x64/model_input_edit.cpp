@@ -135,7 +135,10 @@ void menuModelExpoOne(event_t event)
         break;
 
       case EXPO_FIELD_CURVE_LABEL:
-        uiSectionHeader(y, STR_CURVE);
+        // OpenI6S skin: half-width band (left half only) - the right half
+        // holds the curve graph box.
+        lcdDrawFilledRect(0, y - 1, LCD_W / 2, FH + 1, SOLID, FORCE);
+        lcdDrawText(2, y, STR_CURVE, INVERS);
         break;
 
       case EXPO_FIELD_CURVE:
@@ -144,7 +147,9 @@ void menuModelExpoOne(event_t event)
 
 #if defined(FLIGHT_MODES)
       case EXPO_FIELD_FLIGHT_MODES_LABEL:
-        uiSectionHeader(y, STR_FLMODE);
+        // half-width band (left half only) - see EXPO_FIELD_CURVE_LABEL
+        lcdDrawFilledRect(0, y - 1, LCD_W / 2, FH + 1, SOLID, FORCE);
+        lcdDrawText(2, y, STR_FLMODE, INVERS);
         break;
 
       case EXPO_FIELD_FLIGHT_MODES:
@@ -184,14 +189,19 @@ void menuModelExpoOne(event_t event)
   //   marker    : small cross at the current input value / expo output
   // ---------------------------------------------------------------------
   {
+    // OpenI6S skin v2: the graph takes the whole RIGHT HALF of the screen
+    // below the title bar: outer box x 64..126, y 9..63 (63 x 55 px);
+    // inner area x 65..125, y 10..62 (61 x 53); centre (95, 36).
+    // This page's section bands are drawn only on the LEFT half (x<64) so
+    // they never run under the graph.
     const coord_t gx0 = 64, gx1 = 126;
-    const coord_t gy0 = 10, gy1 = 44;
+    const coord_t gy0 = 9, gy1 = 63;
     const coord_t gl = gx0 + 1, gr = gx1 - 1;          // 65..125
-    const coord_t gt = gy0 + 1, gb = gy1 - 1;          // 11..43
+    const coord_t gt = gy0 + 1, gb = gy1 - 1;          // 10..62
     const coord_t gcx = (gl + gr) / 2;                 // 95
-    const coord_t gcy = (gt + gb) / 2;                 // 27
+    const coord_t gcy = (gt + gb) / 2;                 // 36
     const coord_t ghw = (gr - gl) / 2;                 // 30
-    const coord_t ghh = (gb - gt) / 2;                 // 16
+    const coord_t ghh = (gb - gt) / 2;                 // 26
 
     // 1-px border (FORCE = ink, ROUND = keep the 4 corners)
     lcdDrawRect(gx0, gy0, gx1 - gx0 + 1, gy1 - gy0 + 1, SOLID, FORCE | ROUND);
