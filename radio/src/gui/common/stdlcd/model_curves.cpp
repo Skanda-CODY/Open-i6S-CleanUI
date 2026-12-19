@@ -41,6 +41,59 @@ void drawCurve(coord_t offset)
   } while (1);
 }
 
+// OpenI6S skin: bordered curve graph for the CURVES list page.
+// Geometry identical to the INPUTS expo graph:
+//   outer box x 64..126, y 9..63 (63 x 55, 1-px border FORCE|ROUND)
+//   inner     x 65..125, y 10..62, centre (95, 36), half width 30, half height 26
+//   dotted centre crosshair (pattern 0xee, FORCE = ink)
+//   curve of the selected curve (applyCurrentCurve) in FORCE strokes
+//   3x3 point markers from getPoint() remapped from the old full-screen
+//   coordinate system into this box.
+static void drawCurveInBox()
+{
+  const coord_t gx0 = 64, gx1 = 126;
+  const coord_t gy0 = 9, gy1 = 63;
+  const coord_t gl = gx0 + 1, gr = gx1 - 1;          // 65..125
+  const coord_t gt = gy0 + 1, gb = gy1 - 1;          // 10..62
+  const coord_t gcx = (gl + gr) / 2;                 // 95
+  const coord_t gcy = (gt + gb) / 2;                 // 36
+  const coord_t ghw = (gr - gl) / 2;                 // 30
+
+  lcdDrawRect(gx0, gy0, gx1 - gx0 + 1, gy1 - gy0 + 1, SOLID, FORCE | ROUND);
+  lcdDrawVerticalLine(gcx, gt, gb - gt + 1, 0xee, FORCE);
+  lcdDrawHorizontalLine(gl, gcy, gr - gl + 1, 0xee, FORCE);
+
+  // curve line
+  coord_t prev_yv = (coord_t)-1;
+  for (coord_t xv = -ghw; xv <= ghw; xv++) {
+    int v = applyCurrentCurve(xv * (RESX / ghw));
+    coord_t yv = gb - (coord_t)(((uint32_t)(uint16_t)(RESX + v) * (gb - gt)) / (2 * RESX));
+    if (yv < gt) yv = gt;
+    if (yv > gb) yv = gb;
+    if (prev_yv != (coord_t)-1 && prev_yv != yv) {
+      coord_t y0 = (yv < prev_yv) ? yv : prev_yv;
+      coord_t y1 = (yv < prev_yv) ? prev_yv : yv;
+      lcdDrawSolidVerticalLine(gcx + xv, y0, y1 - y0 + 1, FORCE);
+    }
+    prev_yv = yv;
+  }
+
+  // point markers: getPoint() returns coordinates of the old full-screen
+  // graph (x CURVE_CENTER_X-1-CURVE_SIDE_WIDTH .. +2*CURVE_SIDE_WIDTH,
+  // y CURVE_CENTER_Y +/- CURVE_SIDE_WIDTH-1) -> remap linearly into the box
+  for (uint8_t i = 0; i < 5 + g_model.curves[s_currIdxSubMenu].points; i++) {
+    point_t point = getPoint(i);
+    if (point.x == 0) break;
+    coord_t bx = gl + (coord_t)((int32_t)(point.x - (CURVE_CENTER_X - 1 - CURVE_SIDE_WIDTH)) * (gr - gl) / (2 * CURVE_SIDE_WIDTH));
+    coord_t by = gcy - (coord_t)((int32_t)(CURVE_CENTER_Y - point.y) * (gb - gt) / (2 * (CURVE_SIDE_WIDTH - 1)));
+    if (bx < gl + 1) bx = gl + 1;
+    if (bx > gr - 1) bx = gr - 1;
+    if (by < gt + 1) by = gt + 1;
+    if (by > gb - 1) by = gb - 1;
+    lcdDrawFilledRect(bx - 1, by - 1, 3, 3, SOLID, FORCE);   // 3x3 marker
+  }
+}
+
 void menuModelCurvesAll(event_t event)
 {
 #if defined(GVARS_IN_CURVES_SCREEN)
@@ -97,7 +150,9 @@ void menuModelCurvesAll(event_t event)
 #if LCD_W >= 212
     drawCurve(23);
 #else
-    drawCurve(10);
+    // OpenI6S skin: bordered graph on the right half (does not overlap the
+    // title bar / the CV list on the left).
+    drawCurveInBox();
 #endif
   }
 }
