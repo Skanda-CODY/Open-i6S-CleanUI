@@ -244,9 +244,17 @@ void menuModelExpoOne(event_t event)
     if (py > gb) py = gb;
     // pointer: 7x7 hollow ring + 3x3 filled centre dot.  (The old thin cross
     // vanished into the dashed centre crosshair when the stick is centred.)
-    lcdDrawRect(px - 3, py - 3, 7, 7, SOLID, FORCE | ROUND);
-    lcdDrawSolidHorizontalLine(px - 1, py - 1, 3, FORCE);
-    lcdDrawSolidHorizontalLine(px - 1, py, 3, FORCE);
-    lcdDrawSolidHorizontalLine(px - 1, py + 1, 3, FORCE);
+    // Clipped to the graph interior (gl..gr, gt..gb): the part of the ring
+    // that would stick out over the border / outside the box is not drawn.
+    for (coord_t dy = -3; dy <= 3; ++dy) {
+      for (coord_t dx = -3; dx <= 3; ++dx) {
+        const bool ring = (dx == -3 || dx == 3 || dy == -3 || dy == 3);
+        const bool dot = (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1);
+        if (!ring && !dot) continue;
+        const coord_t gx = px + dx, gy = py + dy;
+        if (gx < gl || gx > gr || gy < gt || gy > gb) continue;   // clip to inner area
+        lcdDrawPoint(gx, gy, FORCE);
+      }
+    }
   }
 }
