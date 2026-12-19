@@ -206,8 +206,10 @@ void menuModelExpoOne(event_t event)
     // 1-px border (FORCE = ink, ROUND = keep the 4 corners)
     lcdDrawRect(gx0, gy0, gx1 - gx0 + 1, gy1 - gy0 + 1, SOLID, FORCE | ROUND);
     // centre axes, same dotted pattern (0xee) as the original crosshair
-    lcdDrawVerticalLine(gcx, gt, gb - gt + 1, 0xee);
-    lcdDrawHorizontalLine(gl, gcy, gr - gl + 1, 0xee);
+    // att=FORCE: set ink (not XOR) - otherwise the curve drawn later over
+    // the dashes would toggle them off, leaving gaps in the diagonal.
+    lcdDrawVerticalLine(gcx, gt, gb - gt + 1, 0xee, FORCE);
+    lcdDrawHorizontalLine(gl, gcy, gr - gl + 1, 0xee, FORCE);
 
     // curve: for every graph column compute the expo output y
     coord_t prev_yv = (coord_t)-1;
@@ -220,7 +222,7 @@ void menuModelExpoOne(event_t event)
         if (prev_yv != yv) {
           coord_t y0 = (yv < prev_yv) ? yv : prev_yv;
           coord_t y1 = (yv < prev_yv) ? prev_yv : yv;
-          lcdDrawSolidVerticalLine(gcx + xv, y0, y1 - y0 + 1);
+          lcdDrawSolidVerticalLine(gcx + xv, y0, y1 - y0 + 1, FORCE);
         }
       }
       prev_yv = yv;
@@ -240,7 +242,7 @@ void menuModelExpoOne(event_t event)
     if (px > gr) px = gr;
     if (py < gt) py = gt;
     if (py > gb) py = gb;
-    lcdDrawSolidVerticalLine(px, py - 2, 5);
-    lcdDrawSolidHorizontalLine(px - 2, py, 5);
+    lcdDrawSolidVerticalLine(px, py - 2, 5, FORCE);
+    lcdDrawSolidHorizontalLine(px - 2, py, 5, FORCE);
   }
 }
