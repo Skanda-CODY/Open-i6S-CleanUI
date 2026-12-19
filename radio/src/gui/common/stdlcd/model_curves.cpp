@@ -70,7 +70,9 @@ static void drawCurveInBox()
     coord_t yv = gb - (coord_t)(((uint32_t)(uint16_t)(RESX + v) * (gb - gt)) / (2 * RESX));
     if (yv < gt) yv = gt;
     if (yv > gb) yv = gb;
-    if (prev_yv != (coord_t)-1 && prev_yv != yv) {
+    if (prev_yv != (coord_t)-1) {
+      // always draw the segment (even when yv == prev_yv -> 1 px), so a flat
+      // curve is drawn as a solid line as well
       coord_t y0 = (yv < prev_yv) ? yv : prev_yv;
       coord_t y1 = (yv < prev_yv) ? prev_yv : yv;
       lcdDrawSolidVerticalLine(gcx + xv, y0, y1 - y0 + 1, FORCE);
