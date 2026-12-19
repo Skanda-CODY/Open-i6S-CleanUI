@@ -24,6 +24,18 @@
 #define HW_SETTINGS_COLUMN2            (HW_SETTINGS_COLUMN1 + 5*FW)
 #define HW_SETTINGS_COLUMN3            HW_SETTINGS_COLUMN2 + FW
 
+// OpenI6S skin: the hardware page is a stack of related-setting cards, just
+// like the timer cards in Model Setup.  A card owns its heading and its rows.
+// The 10-px pitch (6-px heading + 12-px option rows) permits 6 rows on screen;
+// the 6th row is the clipped selection preview for pages with more rows.
+// 0px inside is deliberate: 6*6=36px of glyphs + 5*6=30px padding + 5px
+// borders + 4 gaps = 76px height is therefore a multiple of two, allowing
+// the frame to be drawn without splitting the I6S page buffer writes.
+#define HW_CARD_STEP                  10
+#define HW_ROW_STEP                   12
+#define HW_BODY_Y                     (MENU_HEADER_HEIGHT + 1)
+#define HW_LABEL_INSET                (2 * FW)
+
 #if defined(BATTGRAPH)
   #define CASE_BATTGRAPH(x) x,
 #else
@@ -159,51 +171,88 @@ void menuRadioHardware(event_t event)
 
   uint8_t sub = menuVerticalPosition - HEADER_LINE;
 
-  // -------------------------------------------------------------------------
-  // OpenI6S skin: Hardware page uses the same 12-px bordered row cards as
-  // Radio Setup (row pitch 12 px: text y=9,21,33,45,57 -> 5 rows on screen;
-  // card = border y-2..y+8, 1-px inner padding, 1-px gap between cards).
-  // This page has HIDDEN rows, so the visibility check below walks the rows
-  // exactly like the drawing loop (skipping HIDDEN_ROW entries) and scrolls
-  // menuVerticalOffset until the selected row `sub` is fully on screen.
-  // On entry menuVerticalPosition == 0 -> sub == 255 (no item) -> start at top.
-  // -------------------------------------------------------------------------
-  {
-    auto hwRowVisible = [&](uint8_t off) -> bool {
-      coord_t yy = 9;
-      for (uint32_t i = 0; i < NUM_BODY_LINES; i++) {
-        uint8_t k = i + off;
-        for (int j = 0; j <= k; j++) {
-          if (j < (int)DIM(mstate_tab) && mstate_tab[j + HEADER_LINE] == HIDDEN_ROW) {
-            k++;
-          }
+  // OpenI6S skin: related hardware settings share a single outer frame.
+  // Three labelled groups (Axis, Pots, Switches) plus battery and other
+  // settings are drawn as cards, just like the timer cards in Model Setup.
+  // Option rows keep the same field editing code; only their geometry changes.
+  // BODY: 9 + heading 6 + 5 option rows (each 12) = 75; the bottom border
+  // is at 76 so a whole card fits in the 64-px display only when scrolled.
+  const uint8_t hwCardTop[] = {
+    ITEM_RADIO_HARDWARE_LABEL_STICKS,
+    ITEM_RADIO_HARDWARE_LABEL_POTS,
+    ITEM_RADIO_HARDWARE_LABEL_SWITCHES,
+#if defined(BATTGRAPH)
+    ITEM_RADIO_HARDWARE_BATT_RANGE,
+#else
+    ITEM_RADIO_HARDWARE_BATTERY_CALIB,
+#endif
+#if defined(CROSSFIRE)
+    ITEM_RADIO_HARDWARE_SERIAL_BAUDRATE,
+#elif defined(AUX_SERIAL)
+    ITEM_RADIO_HARDWARE_AUX_SERIAL_MODE,
+#else
+    ITEM_RADIO_HARDWARE_JITTER_FILTER,
+#endif
+    ITEM_RADIO_HARDWARE_MAX
+  };
+
+  auto hwNextCard = [&](uint8_t first) -> uint8_t {
+    for (uint8_t i = 0; i < DIM(hwCardTop) - 1; i++) {
+      if (hwCardTop[i] > first) return hwCardTop[i];
+    }
+    return ITEM_RADIO_HARDWARE_MAX;
+  };
+
+  auto hwHeading = [&](uint8_t k) -> bool {
+    return k == ITEM_RADIO_HARDWARE_LABEL_STICKS ||
+           k == ITEM_RADIO_HARDWARE_LABEL_POTS ||
+           k == ITEM_RADIO_HARDWARE_LABEL_SWITCHES;
+  };
+
+  auto hwRowY = [&](uint8_t off, uint8_t target) -> coord_t {
+    coord_t y = MENU_HEADER_HEIGHT + 1;
+    for (uint32_t i = 0; i < NUM_BODY_LINES; i++) {
+      uint8_t k = i + off;
+      for (int j = 0; j <= k; j++) {
+        if (j < (int)DIM(mstate_tab) && mstate_tab[j + HEADER_LINE] == HIDDEN_ROW) {
+          k++;
         }
-        if (k == sub && yy + 6 <= LCD_H - 1) return true;
-        yy += 12;
-        if (yy > LCD_H) break;
       }
-      return false;
-    };
-    if (sub < ITEM_RADIO_HARDWARE_MAX) {
-      while (menuVerticalOffset > 0 && !hwRowVisible(menuVerticalOffset)) menuVerticalOffset--;
-      while (menuVerticalOffset < sub && !hwRowVisible(menuVerticalOffset)) menuVerticalOffset++;
+      if (k >= ITEM_RADIO_HARDWARE_MAX) break;
+      if (k == target) return y;
+      y += hwHeading(k) ? 6 : 12;
+      if (y + FH > LCD_H) break;
     }
-    else {
-      menuVerticalOffset = 0;
-    }
+    return -1;
+  };
+
+  if (sub < ITEM_RADIO_HARDWARE_MAX) {
+    while (menuVerticalOffset > 0 && hwRowY(menuVerticalOffset, sub) < 0) menuVerticalOffset--;
+    while (menuVerticalOffset < sub && hwRowY(menuVerticalOffset, sub) < 0) menuVerticalOffset++;
+  }
+  else {
+    menuVerticalOffset = 0;
   }
 
-  for (uint32_t i=0; i<NUM_BODY_LINES; i++) {
-    coord_t y = 9 + i*12;                 // 12-px card pitch
-    if (y + 6 > LCD_H - 1) break;         // row cut by screen bottom
-    uint8_t k = i+menuVerticalOffset;
-    for (int j=0; j<=k; j++) {
-      if (j < (int)DIM(mstate_tab) && mstate_tab[j+HEADER_LINE] == HIDDEN_ROW) {
+  for (uint32_t i = 0; i < NUM_BODY_LINES; i++) {
+    uint8_t k = i + menuVerticalOffset;
+    for (int j = 0; j <= k; j++) {
+      if (j < (int)DIM(mstate_tab) && mstate_tab[j + HEADER_LINE] == HIDDEN_ROW) {
         k++;
       }
     }
-    uint8_t blink = ((s_editMode>0) ? BLINK|INVERS : INVERS);
-    uint8_t attr = (sub == k ? blink : 0);
+    if (k >= ITEM_RADIO_HARDWARE_MAX) break;
+    const coord_t y = hwRowY(menuVerticalOffset, k);
+    if (y < 0 || y + FH > LCD_H) break;
+
+    const LcdFlags blink = ((s_editMode > 0) ? BLINK|INVERS : INVERS);
+    const LcdFlags attr = (sub == k ? blink : 0);
+
+    if (attr && !hwHeading(k)) {
+      // Highlight is inside its related card, not a separate full-width row.
+      for (coord_t r = -1; r < FH; ++r)
+        lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
+    }
 
     switch(k) {
       case ITEM_RADIO_HARDWARE_LABEL_STICKS:
@@ -221,7 +270,6 @@ void menuRadioHardware(event_t event)
         break;
 
       case ITEM_RADIO_HARDWARE_LABEL_POTS:
-        uiSectionHeader(y, STR_POTS);
         break;
 
       case ITEM_RADIO_HARDWARE_POT1:
@@ -243,7 +291,6 @@ void menuRadioHardware(event_t event)
       }
 
       case ITEM_RADIO_HARDWARE_LABEL_SWITCHES:
-        uiSectionHeader(y, STR_SWITCHES);
         break;
 
       case ITEM_RADIO_HARDWARE_SA:
@@ -382,14 +429,33 @@ void menuRadioHardware(event_t event)
         break;
     }
 
-    // OpenI6S row card: full 4-sided frame (x=0..127, top y-2, bottom y+8);
-    // selected row filled inside the frame (x 1..126, rows y-1..y+7).
-    if (mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
-      if (attr) {
-        for (coord_t r = -1; r < FH; ++r)
-          lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
-      }
-      lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE | ROUND);
+    if (hwHeading(k)) {
+      // Heading band is part of the surrounding card.  Draw the dark band and
+      // light heading after the switch so the old label-case cannot overwrite it.
+      const char * heading = (k == ITEM_RADIO_HARDWARE_LABEL_STICKS) ? STR_STICKS :
+                             (k == ITEM_RADIO_HARDWARE_LABEL_POTS) ? STR_POTS : STR_SWITCHES;
+      lcdDrawFilledRect(0, y - 1, LCD_W, FH + 1, SOLID, FORCE);
+      lcdDrawText(INDENT_WIDTH, y, heading, INVERS);
+    }
+  }
+
+  // Draw the shared frames last, after all fills and text, so the Xor paint
+  // used by some legacy options cannot erase the grouped-card borders.
+  for (uint8_t g = 0; g < DIM(hwCardTop) - 1; g++) {
+    const uint8_t first = hwCardTop[g];
+    const uint8_t next = hwNextCard(first);
+    coord_t top = hwRowY(menuVerticalOffset, first);
+    if (top < 0) continue;
+    coord_t bottom = top;
+    for (uint8_t k = first; k < next && k < ITEM_RADIO_HARDWARE_MAX; k++) {
+      if (mstate_tab[k + HEADER_LINE] == HIDDEN_ROW) continue;
+      const coord_t cy = hwRowY(menuVerticalOffset, k);
+      if (cy >= 0) bottom = cy;
+    }
+    const coord_t y1 = bottom + FH + 2;
+    const coord_t y0 = top - 2;
+    if (y1 < LCD_H && y0 >= MENU_HEADER_HEIGHT) {
+      lcdDrawRect(0, y0, LCD_W, y1 - y0 + 1, SOLID, FORCE | ROUND);
     }
   }
 }
