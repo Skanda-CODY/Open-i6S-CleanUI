@@ -242,7 +242,11 @@ void menuModelExpoOne(event_t event)
     if (px > gr) px = gr;
     if (py < gt) py = gt;
     if (py > gb) py = gb;
-    lcdDrawSolidVerticalLine(px, py - 2, 5, FORCE);
-    lcdDrawSolidHorizontalLine(px - 2, py, 5, FORCE);
+    // pointer: 7x7 hollow ring + 3x3 filled centre dot.  (The old thin cross
+    // vanished into the dashed centre crosshair when the stick is centred.)
+    lcdDrawRect(px - 3, py - 3, 7, 7, SOLID, FORCE | ROUND);
+    lcdDrawSolidHorizontalLine(px - 1, py - 1, 3, FORCE);
+    lcdDrawSolidHorizontalLine(px - 1, py, 3, FORCE);
+    lcdDrawSolidHorizontalLine(px - 1, py + 1, 3, FORCE);
   }
 }
