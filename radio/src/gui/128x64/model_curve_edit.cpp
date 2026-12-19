@@ -161,10 +161,12 @@ void menuModelCurveOne(event_t event)
 
   // Curve name
   lcdDrawTextAlignedLeft(FH + 1, STR_NAME);
+  lcdDrawChar(lcdLastRightPos, FH + 1, ':');
   editName(INDENT_WIDTH, 2 * FH + 1, crv.name, sizeof(crv.name), event, menuVerticalPosition == 0);
   
   // Curve type
   lcdDrawTextAlignedLeft(3 * FH + 1, NO_INDENT(STR_TYPE));
+  lcdDrawChar(lcdLastRightPos, 3 * FH + 1, ':');
   LcdFlags attr = (menuVerticalPosition == 1 ? (s_editMode > 0 ? INVERS | BLINK : INVERS) : 0);
   lcdDrawTextAtIndex(INDENT_WIDTH, 4 * FH + 1, STR_CURVE_TYPES, crv.type, attr);
   if (attr) {
@@ -185,6 +187,7 @@ void menuModelCurveOne(event_t event)
   // Curve points
   attr = (menuVerticalPosition==2 ? (s_editMode>0 ? INVERS|BLINK : INVERS) : 0);
   lcdDrawTextAlignedLeft(5*FH+1, STR_COUNT);
+  lcdDrawChar(lcdLastRightPos, 5*FH+1, ':');
   lcdDrawNumber(INDENT_WIDTH, 6*FH+1, 5+crv.points, LEFT|attr);
   lcdDrawText(lcdLastRightPos, 6*FH+1, STR_PTS, attr);
   if (attr) {
