@@ -496,9 +496,13 @@ void menuModelSetup(event_t event)
     if (MS_IS_TIMER_ROW(k)) {
       const uint8_t inTimer = (k - ITEM_MODEL_TIMER1) % 5;  // 0=Timer N, 1=Name, 2=Persist., 3=Minute, 4=Countdown
       const coord_t boxRight = LCD_W - 5;   // leaves the right touch arrow zone (x>=124) free
-      // side lines span from 1 px above the glyphs to their bottom row
-      lcdDrawSolidVerticalLine(0, y - 1, FH);
-      lcdDrawSolidVerticalLine(boxRight, y - 1, FH);
+      // side lines span from 1 px above the glyphs to their bottom row;
+      // on the last row (Countdown, inTimer==4) they must also cover the
+      // padding row (y+7) and meet the bottom border at y+8 = FH+2 rows
+      // -> otherwise there is a 1-px hole at both bottom corners.
+      const coord_t sideH = (inTimer == 4) ? (FH + 2) : FH;
+      lcdDrawSolidVerticalLine(0, y - 1, sideH);
+      lcdDrawSolidVerticalLine(boxRight, y - 1, sideH);
       if (inTimer == 0 && y - 2 >= MENU_HEADER_HEIGHT) {
         lcdDrawSolidHorizontalLine(0, y - 2, boxRight + 1);      // top border
       }
