@@ -223,6 +223,7 @@ void menuRadioSetup(event_t event)
   for (uint32_t i=0; i<LCD_LINES-1; i++) {
     coord_t y = 9 + i*12;
     uint8_t k = i + menuVerticalOffset;   // absolute row index in the menu
+    if (k >= ITEM_SETUP_MAX) break;        // trailing pad row of mstate_tab (no item -> no empty card)
     uint8_t blink = ((s_editMode>0) ? BLINK|INVERS : INVERS);
     uint8_t attr = (sub == k ? blink : 0);  // this row is the selected one
     if (y + 6 > LCD_H - 1) break;         // row would be cut by the screen bottom

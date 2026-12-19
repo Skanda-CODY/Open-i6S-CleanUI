@@ -474,6 +474,13 @@ void menuModelSetup(event_t event)
         }
       }
     }
+    // The menu table has a few trailing 'pad' rows after the last real item
+    // (e.g. the Trainer channel/parameter rows which have no switch-case in
+    // the i6X build).  They would be drawn as empty bordered cards -> stop
+    // at the end of the real items (ITEM_MODEL_SETUP_MAX) instead.
+    if (k >= ITEM_MODEL_SETUP_MAX) {
+      return;
+    }
 
     LcdFlags blink = ((editMode > 0) ? BLINK|INVERS : INVERS);
     LcdFlags attr = (sub == k ? blink : 0);
