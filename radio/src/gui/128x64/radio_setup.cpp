@@ -215,8 +215,16 @@ void menuRadioSetup(event_t event)
       }
       return false;
     };
-    while (menuVerticalOffset > 0 && !rowVisible(menuVerticalOffset)) menuVerticalOffset--;
-    while (menuVerticalOffset < sub && !rowVisible(menuVerticalOffset)) menuVerticalOffset++;
+    // On page entry menuVerticalPosition == 0 (the header line) -> sub wraps
+    // to 255 and matches no row: don't scroll then (otherwise the offset
+    // runs away and the page opens blank until you scroll).
+    if (sub < ITEM_SETUP_MAX) {
+      while (menuVerticalOffset > 0 && !rowVisible(menuVerticalOffset)) menuVerticalOffset--;
+      while (menuVerticalOffset < sub && !rowVisible(menuVerticalOffset)) menuVerticalOffset++;
+    }
+    else {
+      menuVerticalOffset = 0;
+    }
   }
   // i = visible slot 0..6 (7 slots exist); y = 9 + i*12 -> slots 0..4 are
   // on screen (y=57 is the last: 57+6=63), slot 5 (y=69) breaks the loop.

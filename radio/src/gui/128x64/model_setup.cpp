@@ -452,15 +452,21 @@ void menuModelSetup(event_t event)
   uint8_t sub = menuVerticalPosition - HEADER_LINE;
   int8_t editMode = s_editMode;
 
-  // keep the selected row fully visible under the spaced timer-card layout
-  while (menuVerticalOffset > 0 && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
-    menuVerticalOffset--;
-  }
-  if (menuVerticalOffset == 0 && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
-    // not reachable with the standard layout; scroll forward if ever needed
-    while (menuVerticalOffset < sub && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
-      menuVerticalOffset++;
+  // keep the selected row fully visible under the spaced timer-card layout.
+  // On page entry menuVerticalPosition == 0 (header line) -> sub wraps to 255:
+  // no row to keep visible then, so start at the top.
+  if (sub < ITEM_MODEL_SETUP_MAX) {
+    while (menuVerticalOffset > 0 && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
+      menuVerticalOffset--;
     }
+    if (menuVerticalOffset == 0 && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
+      while (menuVerticalOffset < sub && modelSetupSelectedY(mstate_tab, menuVerticalOffset, sub) < 0) {
+        menuVerticalOffset++;
+      }
+    }
+  }
+  else {
+    menuVerticalOffset = 0;
   }
 
   coord_t rowY = MENU_HEADER_HEIGHT + 1;
