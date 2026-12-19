@@ -159,11 +159,46 @@ void menuRadioHardware(event_t event)
 
   uint8_t sub = menuVerticalPosition - HEADER_LINE;
 
+  // -------------------------------------------------------------------------
+  // OpenI6S skin: Hardware page uses the same 12-px bordered row cards as
+  // Radio Setup (row pitch 12 px: text y=9,21,33,45,57 -> 5 rows on screen;
+  // card = border y-2..y+8, 1-px inner padding, 1-px gap between cards).
+  // This page has HIDDEN rows, so the visibility check below walks the rows
+  // exactly like the drawing loop (skipping HIDDEN_ROW entries) and scrolls
+  // menuVerticalOffset until the selected row `sub` is fully on screen.
+  // On entry menuVerticalPosition == 0 -> sub == 255 (no item) -> start at top.
+  // -------------------------------------------------------------------------
+  {
+    auto hwRowVisible = [&](uint8_t off) -> bool {
+      coord_t yy = 9;
+      for (uint32_t i = 0; i < NUM_BODY_LINES; i++) {
+        uint8_t k = i + off;
+        for (int j = 0; j <= k; j++) {
+          if (j < (int)DIM(mstate_tab) && mstate_tab[j + HEADER_LINE] == HIDDEN_ROW) {
+            k++;
+          }
+        }
+        if (k == sub && yy + 6 <= LCD_H - 1) return true;
+        yy += 12;
+        if (yy > LCD_H) break;
+      }
+      return false;
+    };
+    if (sub < ITEM_RADIO_HARDWARE_MAX) {
+      while (menuVerticalOffset > 0 && !hwRowVisible(menuVerticalOffset)) menuVerticalOffset--;
+      while (menuVerticalOffset < sub && !hwRowVisible(menuVerticalOffset)) menuVerticalOffset++;
+    }
+    else {
+      menuVerticalOffset = 0;
+    }
+  }
+
   for (uint32_t i=0; i<NUM_BODY_LINES; i++) {
-    coord_t y = MENU_HEADER_HEIGHT + 1 + i*FH;
+    coord_t y = 9 + i*12;                 // 12-px card pitch
+    if (y + 6 > LCD_H - 1) break;         // row cut by screen bottom
     uint8_t k = i+menuVerticalOffset;
     for (int j=0; j<=k; j++) {
-      if (mstate_tab[j+HEADER_LINE] == HIDDEN_ROW) {
+      if (j < (int)DIM(mstate_tab) && mstate_tab[j+HEADER_LINE] == HIDDEN_ROW) {
         k++;
       }
     }
@@ -172,7 +207,7 @@ void menuRadioHardware(event_t event)
 
     switch(k) {
       case ITEM_RADIO_HARDWARE_LABEL_STICKS:
-        lcdDrawTextAlignedLeft(y, STR_STICKS);
+        lcdDrawText(2, y, STR_STICKS);
         lcdDrawText(HW_SETTINGS_COLUMN2, y, STR_CALIB_BTN, attr);
         if (attr && event == EVT_KEY_FIRST(KEY_ENTER)) {
           pushMenu(menuRadioCalibration);
@@ -239,7 +274,7 @@ void menuRadioHardware(event_t event)
 
 #if defined(BATTGRAPH)
       case ITEM_RADIO_HARDWARE_BATT_RANGE:
-        lcdDrawTextAlignedLeft(y, STR_BATTERY_RANGE);
+        lcdDrawText(2, y, STR_BATTERY_RANGE);
         putsVolts(HW_SETTINGS_COLUMN3, y, 90+g_eeGeneral.vBatMin, (menuHorizontalPosition==0 ? attr : 0)|NO_UNIT);
         lcdDrawChar(lcdNextPos, y, '-');
         putsVolts(lcdNextPos, y, 120+g_eeGeneral.vBatMax, (menuHorizontalPosition>0 ? attr : 0)|NO_UNIT);
@@ -253,7 +288,7 @@ void menuRadioHardware(event_t event)
 #endif
 
       case ITEM_RADIO_HARDWARE_BATTERY_CALIB:
-        lcdDrawTextAlignedLeft(y, STR_BATT_CALIB);
+        lcdDrawText(2, y, STR_BATT_CALIB);
         putsVolts(HW_SETTINGS_COLUMN3, y, getBatteryVoltage(), attr|PREC2|LEFT);
         if (attr) {
           CHECK_INCDEC_GENVAR(event, g_eeGeneral.txVoltageCalibration, -127, 127);
@@ -313,7 +348,7 @@ void menuRadioHardware(event_t event)
 
 #if defined(MENU_DIAG_ANAS_KEYS)
       case ITEM_RADIO_HARDWARE_DEBUG:
-        lcdDrawTextAlignedLeft(y, STR_DEBUG);
+        lcdDrawText(2, y, STR_DEBUG);
         lcdDrawText(HW_SETTINGS_COLUMN2, y, STR_ANALOGS_BTN, menuHorizontalPosition == 0 ? attr : 0);
         lcdDrawText(lcdLastRightPos + 2, y, STR_KEYS_BTN, menuHorizontalPosition == 1 ? attr : 0);
         if (attr && event == EVT_KEY_FIRST(KEY_ENTER)) {
@@ -326,7 +361,7 @@ void menuRadioHardware(event_t event)
 #endif // MENU_DIAG_ANAS_KEYS
 #if defined(SDCARD)
       case ITEM_RADIO_BACKUP_EEPROM:
-        lcdDrawTextAlignedLeft(y, BUTTON(STR_EEBACKUP), attr);
+        lcdDrawText(2, y, BUTTON(STR_EEBACKUP), attr);
         if (attr && event == EVT_KEY_FIRST(KEY_ENTER)) {
           s_editMode = EDIT_SELECT_FIELD;
           eepromBackup();
@@ -345,6 +380,16 @@ void menuRadioHardware(event_t event)
           POPUP_CONFIRMATION(STR_CONFIRMRESET);
        }
         break;
+    }
+
+    // OpenI6S row card: full 4-sided frame (x=0..127, top y-2, bottom y+8);
+    // selected row filled inside the frame (x 1..126, rows y-1..y+7).
+    if (mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
+      if (attr) {
+        for (coord_t r = -1; r < FH; ++r)
+          lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
+      }
+      lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE | ROUND);
     }
   }
 }
