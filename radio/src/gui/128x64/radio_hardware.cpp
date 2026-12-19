@@ -159,53 +159,51 @@ void menuRadioHardware(event_t event)
 
   uint8_t sub = menuVerticalPosition - HEADER_LINE;
 
-  // OpenI6S skin: the Hardware settings are grouped into separate bordered
-  // cells.  Each cell is ONE rectangle; its heading is on the rectangle's top
-  // border, and all related option rows are inside it:
-  //   Axis: Axis/Calib, Rud, Ele, Thr, Ail, dead zone, Thr centre
-  //   Pots: Pots, VRA, VRB
-  //   Switches: Switches, SA..SF
-  //   Battery: Battery range, Battery calibration
-  //   Radio: Baudrate, ADC filter, Factory reset
-  // Rows keep the proven 12-px pitch and the stock switch below still paints
-  // the values.  Only the visual grouping is new.
-  auto hwRowY = [&](uint8_t off, uint8_t target) -> coord_t {
-    coord_t yy = 9;
-    for (uint32_t i = 0; i < NUM_BODY_LINES; i++) {
-      uint8_t k = i + off;
-      for (int j = 0; j <= k; j++) {
-        if (j < (int)DIM(mstate_tab) && mstate_tab[j + HEADER_LINE] == HIDDEN_ROW) k++;
+  // -------------------------------------------------------------------------
+  // OpenI6S skin: Hardware page uses the same 12-px bordered row cards as
+  // Radio Setup (row pitch 12 px: text y=9,21,33,45,57 -> 5 rows on screen;
+  // card = border y-2..y+8, 1-px inner padding, 1-px gap between cards).
+  // This page has HIDDEN rows, so the visibility check below walks the rows
+  // exactly like the drawing loop (skipping HIDDEN_ROW entries) and scrolls
+  // menuVerticalOffset until the selected row `sub` is fully on screen.
+  // On entry menuVerticalPosition == 0 -> sub == 255 (no item) -> start at top.
+  // -------------------------------------------------------------------------
+  {
+    auto hwRowVisible = [&](uint8_t off) -> bool {
+      coord_t yy = 9;
+      for (uint32_t i = 0; i < NUM_BODY_LINES; i++) {
+        uint8_t k = i + off;
+        for (int j = 0; j <= k; j++) {
+          if (j < (int)DIM(mstate_tab) && mstate_tab[j + HEADER_LINE] == HIDDEN_ROW) {
+            k++;
+          }
+        }
+        if (k == sub && yy + 6 <= LCD_H - 1) return true;
+        yy += 12;
+        if (yy > LCD_H) break;
       }
-      if (k >= ITEM_RADIO_HARDWARE_MAX) break;
-      if (k == target) return yy;
-      yy += 12;
-      if (yy + 6 > LCD_H - 1) break;
+      return false;
+    };
+    if (sub < ITEM_RADIO_HARDWARE_MAX) {
+      while (menuVerticalOffset > 0 && !hwRowVisible(menuVerticalOffset)) menuVerticalOffset--;
+      while (menuVerticalOffset < sub && !hwRowVisible(menuVerticalOffset)) menuVerticalOffset++;
     }
-    return -1;
-  };
-
-  if (sub < ITEM_RADIO_HARDWARE_MAX) {
-    while (menuVerticalOffset > 0 && hwRowY(menuVerticalOffset, sub) < 0) menuVerticalOffset--;
-    while (menuVerticalOffset < sub && hwRowY(menuVerticalOffset, sub) < 0) menuVerticalOffset++;
-  }
-  else {
-    menuVerticalOffset = 0;
+    else {
+      menuVerticalOffset = 0;
+    }
   }
 
-  for (uint32_t i = 0; i < NUM_BODY_LINES; i++) {
-    coord_t y = 9 + i * 12;
-    if (y + 6 > LCD_H - 1) break;
-    uint8_t k = i + menuVerticalOffset;
-    for (int j = 0; j <= k; j++) {
-      if (j < (int)DIM(mstate_tab) && mstate_tab[j + HEADER_LINE] == HIDDEN_ROW) k++;
+  for (uint32_t i=0; i<NUM_BODY_LINES; i++) {
+    coord_t y = 9 + i*12;                 // 12-px card pitch
+    if (y + 6 > LCD_H - 1) break;         // row cut by screen bottom
+    uint8_t k = i+menuVerticalOffset;
+    for (int j=0; j<=k; j++) {
+      if (j < (int)DIM(mstate_tab) && mstate_tab[j+HEADER_LINE] == HIDDEN_ROW) {
+        k++;
+      }
     }
-    if (k >= ITEM_RADIO_HARDWARE_MAX) break;
     uint8_t blink = ((s_editMode>0) ? BLINK|INVERS : INVERS);
     uint8_t attr = (sub == k ? blink : 0);
-    if (attr && mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
-      for (coord_t r = -1; r < FH; ++r)
-        lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
-    }
 
     switch(k) {
       case ITEM_RADIO_HARDWARE_LABEL_STICKS:
@@ -223,6 +221,7 @@ void menuRadioHardware(event_t event)
         break;
 
       case ITEM_RADIO_HARDWARE_LABEL_POTS:
+        uiSectionHeader(y, STR_POTS);
         break;
 
       case ITEM_RADIO_HARDWARE_POT1:
@@ -244,6 +243,7 @@ void menuRadioHardware(event_t event)
       }
 
       case ITEM_RADIO_HARDWARE_LABEL_SWITCHES:
+        uiSectionHeader(y, STR_SWITCHES);
         break;
 
       case ITEM_RADIO_HARDWARE_SA:
@@ -382,47 +382,14 @@ void menuRadioHardware(event_t event)
         break;
     }
 
-
-  }
-
-  // Draw each group cell once, around the visible rows of that group only.
-  // The top line is interrupted by the cell's heading label; bottom/left/right
-  // are continuous through all related rows.  Cells that would not completely
-  // fit on screen are not drawn (scrolling brings them fully into view).
-  {
-    typedef struct { const char * text; uint8_t first; uint8_t last; } hwGroup;
-    const hwGroup groups[] = {
-      { STR_STICKS, ITEM_RADIO_HARDWARE_LABEL_STICKS, ITEM_RADIO_HARDWARE_LABEL_POTS - 1 },
-      { STR_POTS, ITEM_RADIO_HARDWARE_LABEL_POTS, ITEM_RADIO_HARDWARE_LABEL_SWITCHES - 1 },
-#if defined(BATTGRAPH)
-      { STR_SWITCHES, ITEM_RADIO_HARDWARE_LABEL_SWITCHES, ITEM_RADIO_HARDWARE_BATT_RANGE - 1 },
-      { STR_BATTERY_RANGE, ITEM_RADIO_HARDWARE_BATT_RANGE, ITEM_RADIO_HARDWARE_SERIAL_BAUDRATE - 1 },
-#else
-      { STR_SWITCHES, ITEM_RADIO_HARDWARE_LABEL_SWITCHES, ITEM_RADIO_HARDWARE_BATTERY_CALIB - 1 },
-      { STR_BATTERY_RANGE, ITEM_RADIO_HARDWARE_BATTERY_CALIB, ITEM_RADIO_HARDWARE_SERIAL_BAUDRATE - 1 },
-#endif
-      { NULL, ITEM_RADIO_HARDWARE_SERIAL_BAUDRATE, ITEM_RADIO_HARDWARE_MAX - 1 }
-    };
-    for (uint8_t gi = 0; gi < DIM(groups); gi++) {
-      coord_t top = -1, bottom = -1;
-      for (uint32_t i = 0; i < NUM_BODY_LINES; i++) {
-        coord_t yy = 9 + i * 12;
-        if (yy + 6 > LCD_H - 1) break;
-        uint8_t k = i + menuVerticalOffset;
-        for (int j = 0; j <= k; j++) {
-          if (j < (int)DIM(mstate_tab) && mstate_tab[j + HEADER_LINE] == HIDDEN_ROW) k++;
-        }
-        if (k < groups[gi].first || k > groups[gi].last || k >= ITEM_RADIO_HARDWARE_MAX) continue;
-        if (top < 0) top = yy - 2;
-        bottom = yy + FH + 2;
+    // OpenI6S row card: full 4-sided frame (x=0..127, top y-2, bottom y+8);
+    // selected row filled inside the frame (x 1..126, rows y-1..y+7).
+    if (mstate_tab[k + HEADER_LINE] != (uint8_t)-1) {
+      if (attr) {
+        for (coord_t r = -1; r < FH; ++r)
+          lcdDrawSolidHorizontalLine(1, y + r, LCD_W - 2);
       }
-      if (top < MENU_HEADER_HEIGHT || bottom >= LCD_H) continue;
-      lcdDrawRect(0, top, LCD_W, bottom - top + 1, SOLID, FORCE | ROUND);
-      if (groups[gi].text) {
-        const coord_t titleW = (coord_t)strlen(groups[gi].text) * FW + 5;
-        lcdDrawSolidHorizontalLine(1, top, titleW, ERASE);
-        lcdDrawText(3, top - 1, groups[gi].text);
-      }
+      lcdDrawRect(0, y - 2, LCD_W, FH + 3, SOLID, FORCE | ROUND);
     }
   }
 }
