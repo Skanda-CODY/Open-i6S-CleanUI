@@ -997,12 +997,23 @@ void lcdDraw1bitBitmap(coord_t x, coord_t y, const uint8_t * img, uint8_t idx, L
   uint8_t hb = ((*q++) + 7) / 8;
   bool inv = (att & INVERS) ? true : (att & BLINK ? BLINK_ON_PHASE : false);
   q += idx*w*hb;
+  // OpenI6S skin: the original wrote whole bytes at the PAGE of y ((y/8)*8),
+  // ignoring y % 8 - so a bitmap drawn at a text row like y=9 appeared at
+  // rows 8..15 instead of 9..16.  With the 12-px row-card layout (rows at
+  // y=9,21,33...) that made the 18x8 'sticks' icons (Radio Setup Mode row)
+  // bleed across the card borders and neighbouring rows.  Draw every bit at
+  // its proper y = y + row + bit so the bitmap stays inside its own row.
   for (uint32_t yb = 0; yb < hb; yb++) {
-    uint8_t *p = &displayBuf[(y / 8 + yb) * LCD_W + x];
     for (coord_t i=0; i<w; i++){
       uint8_t b = *q++;
-      if (p < DISPLAY_END) {
-        *p++ = inv ? ~b : b;
+      if (inv) b = ~b;
+      for (uint8_t j=0; j<8; j++) {
+        coord_t yy = y + (coord_t)(yb*8) + j;
+        coord_t xx = x + i;
+        if (yy < 0 || yy >= LCD_H || xx < 0 || xx >= LCD_W) continue;
+        uint8_t *p = &displayBuf[(yy / 8) * LCD_W + xx];
+        uint8_t m = 1 << (yy % 8);
+        if (b & (1 << j)) *p |= m; else *p &= ~m;
       }
     }
   }
