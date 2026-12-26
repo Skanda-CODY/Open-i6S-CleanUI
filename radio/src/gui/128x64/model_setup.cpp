@@ -153,6 +153,8 @@ enum MenuModelSetupItems {
   #define INTERNAL_MODULE_MODE_ROWS       (isModuleXJT(INTERNAL_MODULE)||isModuleA7105(INTERNAL_MODULE) ? (uint8_t)1 : (uint8_t)0) // Module type + RF protocols
 #endif
   #define IF_INTERNAL_MODULE_ON(x)       (IS_INTERNAL_MODULE_ENABLED()? (uint8_t)(x) : HIDDEN_ROW)
+  // AFHDS1 is one way: the receiver has no output type, servo rate or failsafe settings
+  #define IF_INTERNAL_AFHDS2A_ON(x)      (IS_INTERNAL_MODULE_ENABLED() && g_model.moduleData[INTERNAL_MODULE].rfProtocol != RF_I6X_PROTO_AFHDS1 ? (uint8_t)(x) : HIDDEN_ROW)
   #define IF_EXTERNAL_MODULE_ON(x)       (IS_EXTERNAL_MODULE_ENABLED()? (uint8_t)(x) : HIDDEN_ROW)
   #define INTERNAL_MODULE_CHANNELS_ROWS  IF_INTERNAL_MODULE_ON(1)
   #define EXTERNAL_MODULE_BIND_ROWS()    ((isModuleXJT(EXTERNAL_MODULE) && IS_D8_RX(EXTERNAL_MODULE)) || isModuleSBUS(EXTERNAL_MODULE)) ? (uint8_t)1 : (isModulePPM(EXTERNAL_MODULE) || isModulePXX(EXTERNAL_MODULE) || isModuleDSM2(EXTERNAL_MODULE) || isModuleMultimodule(EXTERNAL_MODULE)) ? (uint8_t)2 : (isModuleCrossfire(EXTERNAL_MODULE)) ? (uint8_t)0 : HIDDEN_ROW
@@ -407,11 +409,15 @@ void menuModelSetup(event_t event)
     INTERNAL_MODULE_CHANNELS_ROWS,
 #endif    
 #if defined(PCBI6X)    
-    IF_INTERNAL_MODULE_ON(1), // Subtype
-    IF_INTERNAL_MODULE_ON(1), // Servo Freq
+    IF_INTERNAL_AFHDS2A_ON(1), // Subtype
+    IF_INTERNAL_AFHDS2A_ON(1), // Servo Freq
 #endif
     IF_INTERNAL_MODULE_ON(HAS_RF_PROTOCOL_MODELINDEX(g_model.moduleData[INTERNAL_MODULE].rfProtocol) ? (uint8_t)2 : (uint8_t)1),
+#if defined(PCBI6X)
+    IF_INTERNAL_AFHDS2A_ON(FAILSAFE_ROWS(INTERNAL_MODULE)),
+#else
     IF_INTERNAL_MODULE_ON(FAILSAFE_ROWS(INTERNAL_MODULE)),
+#endif
     LABEL(ExternalModule),
     EXTERNAL_MODULE_MODE_ROWS,
     IF_MODULE_ARMED(EXTERNAL_MODULE, 0),           /* Arming Mode */

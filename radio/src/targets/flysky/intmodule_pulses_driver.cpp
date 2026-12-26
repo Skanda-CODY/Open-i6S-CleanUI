@@ -26,7 +26,7 @@ void intmoduleStop() {
   TRACE("intmoduleStop");
   CLEAR_BIT(INTMODULE_TIMER->CR1, TIM_CR1_CEN);
 
-  if (moduleState[INTERNAL_MODULE].protocol == PROTOCOL_CHANNELS_AFHDS2A_SPI)
+  if (moduleState[INTERNAL_MODULE].protocol >= PROTOCOL_CHANNELS_AFHDS2A_SPI) // AFHDS2A or AFHDS1
     A7105_Sleep();
 }
 
@@ -60,8 +60,7 @@ void initSPI1()
   SPI1->CR1 |= SPI_CR1_SPE; // SPI_ENABLE(); //SPI_2.begin();								//Initialize the SPI_1 port.
 }
 
-void intmoduleAfhds2aStart() {
-  TRACE("intmoduleAfhds2aStart");
+static void intmoduleA7105HwInit() {
   /**SPI1 GPIO Configuration
   PE13   ------> SPI1_SCK
   PE14   ------> SPI1_MISO
@@ -90,7 +89,20 @@ void intmoduleAfhds2aStart() {
 
   NVIC_SetPriority(EXTI2_3_IRQn, 2);
   NVIC_EnableIRQ(EXTI2_3_IRQn);
+}
 
+void intmoduleAfhds1Start() {
+  TRACE("intmoduleAfhds1Start");
+  intmoduleA7105HwInit();
+  // The timer runs at 16 MHz and intmoduleAfhds2aPulsesStart() loads 65535 - argument
+  intmoduleAfhds2aPulsesStart(65535 - (AFHDS1_PERIOD * 16 - 1));
+  AFHDS1_init();
+  SET_BIT(INTMODULE_TIMER->CR1, TIM_CR1_CEN);
+}
+
+void intmoduleAfhds2aStart() {
+  TRACE("intmoduleAfhds2aStart");
+  intmoduleA7105HwInit();
   intmoduleAfhds2aPulsesStart(3850); // was: 3776 us
   AFHDS2A_init();
   SET_BIT(INTMODULE_TIMER->CR1, TIM_CR1_CEN);
@@ -111,6 +123,10 @@ extern "C" void INTMODULE_TIMER_IRQHandler()
 {
   WRITE_REG(INTMODULE_TIMER->SR, ~(TIM_SR_UIF));  // Clear the update interrupt flag (UIF)
   if (setupPulsesInternalModule()) {
+    if (moduleState[INTERNAL_MODULE].protocol == PROTOCOL_CHANNELS_AFHDS1_SPI) {
+      AFHDS1_callback();
+      return;
+    }
     SETBIT(RadioState, CALLER, TIM_CALL);
     AFHDS2A_callback();
   }

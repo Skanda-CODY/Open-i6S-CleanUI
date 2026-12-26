@@ -197,6 +197,9 @@ void EnableGIO(void);
 void DisableGIO(void);
 void AFHDS2A_init();
 void AFHDS2A_callback();
+void AFHDS1_init();
+void AFHDS1_callback();
+uint32_t GetUIDHash(void);
 
 #define A7105_CSN_on a7105_csn_on()
 #define A7105_CSN_off a7105_csn_off()

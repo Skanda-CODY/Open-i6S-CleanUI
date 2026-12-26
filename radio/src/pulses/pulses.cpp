@@ -46,6 +46,10 @@ uint8_t getRequiredProtocol(uint8_t module)
       switch (g_model.moduleData[INTERNAL_MODULE].type) {
         case MODULE_TYPE_AFHDS2A_SPI:
           protocol = PROTOCOL_CHANNELS_AFHDS2A_SPI;
+#if defined(AFHDS2A)
+          if (g_model.moduleData[INTERNAL_MODULE].rfProtocol == RF_I6X_PROTO_AFHDS1)
+            protocol = PROTOCOL_CHANNELS_AFHDS1_SPI;
+#endif
           break;
         default:
           protocol = PROTOCOL_CHANNELS_NONE;
@@ -197,6 +201,11 @@ static void enablePulsesInternalModule(uint8_t protocol)
       intmoduleAfhds2aStart();
       mixerSchedulerSetPeriod(INTERNAL_MODULE, AFHDS2A_PERIOD);
     break;
+    case PROTOCOL_CHANNELS_AFHDS1_SPI:
+      intmoduleAfhds1Start();
+      // AFHDS1 packets are sent faster than this, keep the mixer load as with AFHDS2A
+      mixerSchedulerSetPeriod(INTERNAL_MODULE, AFHDS2A_PERIOD);
+    break;
 #endif
 
     default:
@@ -211,6 +220,7 @@ bool setupPulsesInternalModule(uint8_t protocol)
   switch (protocol) {
 #if defined(AFHDS2A)
     case PROTOCOL_CHANNELS_AFHDS2A_SPI:
+    case PROTOCOL_CHANNELS_AFHDS1_SPI:
       // nothing needed, AFHDS2A does setup and sends frame in AFHDS2A_callback
       return true;
 #endif

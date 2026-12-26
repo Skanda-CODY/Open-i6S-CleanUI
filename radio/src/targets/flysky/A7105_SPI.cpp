@@ -302,14 +302,11 @@ void A7105_Sleep(void) {
 	A7105_WriteReg(A7105_0C_GPIO2_PIN_II, 0x33);
 }
 
-void A7105_Init(void)
+void A7105_Init(const uint8_t *A7105_Regs)
 {
-	uint8_t *A7105_Regs = 0;
 	uint8_t vco_calibration1;
 
 	A7105_WriteID(0x5475C52A);
-
-	A7105_Regs = (uint8_t*) AFHDS2A_A7105_regs;
 
 	for (uint32_t i = 0; i < 0x32; i++) {
 		uint8_t val = A7105_Regs[i];

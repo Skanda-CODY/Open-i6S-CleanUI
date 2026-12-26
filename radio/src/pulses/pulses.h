@@ -178,6 +178,7 @@ void intmodulePpmStart();
 void intmodulePxx1PulsesStart();
 void intmodulePxx1SerialStart();
 void intmoduleAfhds2aStart();
+void intmoduleAfhds1Start();
 void extmodulePxx1PulsesStart();
 void extmodulePxx1SerialStart();
 void extmoduleTimerStart(); // non standard, for shared PPM in/out use
@@ -199,7 +200,8 @@ enum ChannelsProtocols {
   PROTOCOL_CHANNELS_MULTIMODULE,
   PROTOCOL_CHANNELS_SBUS,
 #if defined(AFHDS2A)
-  PROTOCOL_CHANNELS_AFHDS2A_SPI
+  PROTOCOL_CHANNELS_AFHDS2A_SPI,
+  PROTOCOL_CHANNELS_AFHDS1_SPI
 #endif
 };
 

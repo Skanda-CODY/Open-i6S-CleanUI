@@ -29,6 +29,7 @@
 #define AFHDS2A_TELEM_MIRROR_BAUDRATE 115200
 
 #define AFHDS2A_PERIOD 3850
+#define AFHDS1_PERIOD 1510 // us
 
 //#define FORCE_AFHDS2A_TUNING 0
 enum A7105_POWER
@@ -221,7 +222,8 @@ enum ePhase {
 
 uint8_t A7105_Reset(void);
 void A7105_Sleep(void);
-void A7105_Init(void);
+extern const uint8_t AFHDS2A_A7105_regs[];
+void A7105_Init(const uint8_t *A7105_Regs);
 void A7105_AdjustLOBaseFreq(void);
 void A7105_ReadData(uint8_t * data, uint8_t len);
 uint8_t A7105_ReadReg(uint8_t address);

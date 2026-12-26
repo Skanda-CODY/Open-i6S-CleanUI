@@ -291,7 +291,8 @@ enum XJTRFProtocols {
 enum I6XProtocols {
   RF_I6X_PROTO_OFF = 0,
   RF_I6X_PROTO_AFHDS2A,
-  RF_I6X_PROTO_LAST = RF_I6X_PROTO_AFHDS2A
+  RF_I6X_PROTO_AFHDS1, // original FlySky AFHDS, 8 channels, no telemetry
+  RF_I6X_PROTO_LAST = RF_I6X_PROTO_AFHDS1
 };
 
 enum R9MSubTypes {

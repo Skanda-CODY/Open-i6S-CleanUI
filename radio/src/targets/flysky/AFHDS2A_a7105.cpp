@@ -23,7 +23,7 @@
 #define AFHDS2A_CHANNELS_MAX 14
 #endif
 
-inline uint32_t GetUIDHash(void) {
+uint32_t GetUIDHash(void) {
   return (uint32_t)(READ_REG(*((uint32_t *)UID_BASE))) ^
          (uint32_t)(READ_REG(*((uint32_t *)(UID_BASE + 4U)))) ^
          (uint32_t)(READ_REG(*((uint32_t *)(UID_BASE + 8U))));
@@ -353,7 +353,7 @@ void AFHDS2A_init()
   ID.MProtocol_id = GetUIDHash();
   AFHDS2A_calc_channels();
   A7105_Reset();
-  A7105_Init();
+  A7105_Init(AFHDS2A_A7105_regs);
   packet_count = 0;
   hopping_frequency_no = 0;
   BIND_STOP;
